@@ -1,0 +1,86 @@
+"""Derive Noetic YAML files in the writable volume. Never edit upstream."""
+import os
+import hashlib
+import tempfile
+import numpy as np
+from pathlib import Path
+import yaml
+
+workspace = Path('/ws/src/SUPER')
+sim = workspace / 'mars_uav_sim'
+scene = os.environ['SCENE']
+run = Path(os.environ['NAV_RUN'])
+pcd = Path(os.environ['NAV_MAP'])
+if not pcd.is_file():
+    raise SystemExit(f'Expected {pcd}. Obtain the binary map from the team before starting.')
+with pcd.open('rb') as f:
+    header = {}
+    for _ in range(32):
+        line = f.readline(512).decode('ascii').strip()
+        if line.startswith('#'):
+            continue
+        key, value = line.split(maxsplit=1)
+        header[key] = value
+        if key == 'DATA':
+            break
+    size = f.tell()
+expected = {'FIELDS':'x y z', 'SIZE':'4 4 4', 'TYPE':'F F F', 'COUNT':'1 1 1',
+            'HEIGHT':'1','VERSION':'0.7','DATA':'binary'}
+points = int(header['POINTS'])
+if (any(header.get(k) != v for k,v in expected.items()) or points <= 0
+        or int(header['WIDTH']) != points or pcd.stat().st_size != size + 12*points):
+    raise SystemExit(f'Invalid binary XYZ PCD: {pcd}')
+# The simulator loads pcl::PointXYZI. Preserve XYZ bit-for-bit and supply a
+# neutral intensity only to its private copy in the persistent workspace.
+digest = hashlib.sha256()
+with pcd.open('rb') as f:
+    for block in iter(lambda: f.read(1024*1024), b''):
+        digest.update(block)
+checksum = digest.hexdigest()
+cache = run / 'map_xyzi.pcd'
+stamp = run / 'source.sha256'
+target_header = (f'# .PCD v0.7\nVERSION 0.7\nFIELDS x y z intensity\nSIZE 4 4 4 4\n'
+                 f'TYPE F F F F\nCOUNT 1 1 1 1\nWIDTH {points}\nHEIGHT 1\n'
+                 f'VIEWPOINT 0 0 0 1 0 0 0\nPOINTS {points}\nDATA binary\n').encode()
+if not (cache.exists() and stamp.exists() and stamp.read_text()==checksum
+        and cache.stat().st_size == len(target_header)+points*16):
+    with tempfile.NamedTemporaryFile(dir=run) as temp, pcd.open('rb') as source:
+        source.seek(size)
+        temp.write(target_header)
+        for start in range(0,points,250000):
+            n=min(points-start,250000)
+            data=np.ones((n,4),dtype='<f4')
+            data[:,:3]=np.fromfile(source,dtype='<f4',count=n*3).reshape(n,3)
+            if not np.isfinite(data).all():
+                raise ValueError('Map contains non-finite values')
+            temp.write(data.tobytes())
+        temp.flush()
+        os.link(temp.name, temp.name+'.ready')
+        os.replace(temp.name+'.ready', cache)
+    stamp.write_text(checksum)
+print('Map SHA-256:',checksum)
+# MARSIM constructs ROOT_DIR + "pcd/" + pcd_name from its inline config.
+for pkg in ('marsim_render', 'perfect_drone_sim'):
+    link = sim / pkg / 'pcd' / pcd.name
+    link.parent.mkdir(exist_ok=True)
+    if link.is_symlink():
+        link.unlink()
+    link.symlink_to(cache)
+sensor = yaml.safe_load((sim/'perfect_drone_sim/config/click.yaml').read_text())
+sensor.update(pcd_name=pcd.name, init_position=dict(x=-16., y=3.48, z=1.35),
+              init_yaw=1.5707963, sensing_horizon=16., sensing_rate=10,
+              polar_resolution=.6, depth_image_en=False)
+planner = yaml.safe_load((workspace/'super_planner/config/click_smooth_ros1.yaml').read_text())
+dual = scene == 'duplex'
+# The upstream FSM overrides incoming Z when click_height > -5.
+planner['fsm'].update(click_height=-6.0 if dual else 1.35, click_goal_topic='/goal')
+planner['traj_opt']['boundary'].update(max_vel=1.5, max_acc=2.0)
+planner['astar']['map_voxel_num'] = [180,180,80]
+grid = planner['rog_map']
+grid.update(load_pcd_en=False, map_size=[24,24,10], virtual_ground_height=-2.0 if dual else -.1,
+            virtual_ceil_height=7.1 if dual else 3., inflation_resolution=.1, inflation_step=3)
+grid['ros_callback'].update(enable=True,cloud_topic='/cloud_registered',odom_topic='/lidar_slam/odom')
+grid['raycasting'].update(enable=True,local_update_box=[20,20,9],ray_range=[.2,16.])
+for name, data in [('sim',sensor),('super',planner)]:
+    (run/(name+'.yaml')).write_text(yaml.safe_dump(data,sort_keys=False))
+print(f'{scene}: {points:,} XYZ points, config {run}, spawn {sensor["init_position"]}')

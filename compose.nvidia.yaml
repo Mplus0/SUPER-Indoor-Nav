@@ -1,0 +1,14 @@
+# Linux NVIDIA + X11 only. Combine with compose.x11.yaml.
+services:
+  nav:
+    environment:
+      LIBGL_ALWAYS_SOFTWARE: "0"
+      NVIDIA_DRIVER_CAPABILITIES: graphics,utility,compute,display
+      __GLX_VENDOR_LIBRARY_NAME: nvidia
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

@@ -1,0 +1,33 @@
+name: super-indoor-nav
+services:
+  nav:
+    image: zhiyi-noetic:dev
+    build:
+      context: ./docker
+      args:
+        ROS_MIRROR: ${ROS_MIRROR:-https://mirrors.tuna.tsinghua.edu.cn/ros/ubuntu}
+        UBUNTU_MIRROR: ${UBUNTU_MIRROR:-https://mirrors.tuna.tsinghua.edu.cn}
+    init: true
+    shm_size: 1gb
+    environment:
+      ROS_MASTER_URI: http://127.0.0.1:11311
+      ROS_IP: 127.0.0.1
+      ROS_HOME: /ws/ros
+      SCENE: ${SCENE:-indoor}
+      BUILD_JOBS: ${BUILD_JOBS:-2}
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "1"
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      QT_X11_NO_MITSHM: "1"
+    volumes:
+      - type: bind
+        source: ${SUPER_SRC:-../Intelligent_Unmanned_System/SUPER}
+        target: /upstream
+        read_only: true
+        bind:
+          create_host_path: false
+      - .:/project:ro
+      - workspace:/ws
+    command: ["sim"]
+volumes:
+  workspace:

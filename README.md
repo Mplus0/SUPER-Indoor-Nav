@@ -1,79 +1,61 @@
-# Indoor Teaching Building Autonomous Exploration & Navigation (Based on SUPER)
+# SUPER Indoor Nav · 致艺楼未知环境探索与导航
 
-> 基于开源高速安全无人机导航框架 **SUPER**（`ROG-Map` + 高频局部轨迹规划），针对教学楼室内无 GPS、走廊狭窄、门框密集、障碍多样的复杂场景，实现**未知环境自主探索建图**与**高速精准室内导航**。
+在深圳大学致艺楼的三维仿真场景中，验证无人机从局部激光观测建图、选择探索目标、跨房间及跨楼层导航的能力。团队统一使用 **Ubuntu 20.04 + ROS 1 Noetic + Docker Compose**，仿真、建图与规划基于 MARSIM、ROG-Map 和 SUPER。
 
----
+## 首次运行
 
-## 1. 项目简介
+宿主机需要 Docker Engine 或 Docker Desktop，以及支持 `docker compose` 的 Compose 插件。无需在宿主机安装 ROS。请先准备两项输入：
 
-本项目聚焦教学楼单层代表性室内空间（包含**宽大厅、长走廊、窄门洞、立柱及课桌椅密集教室**），充分利用 **SUPER** 在狭窄复杂环境下的高速穿行与高频重规划能力，构建完整的室内无人机仿真与演示系统。
+1. 将团队的 SUPER 放在 `../Intelligent_Unmanned_System/SUPER`。没有源码时，有仓库权限的成员可执行 `bash scripts/fetch_super.sh` 获取指定提交。已有其他路径时，复制 `docker/env.example` 为根目录 `.env` 并设置 `SUPER_SRC`。
+2. 安装 Git LFS 后在仓库根目录执行以下命令。仅验证单层时可把 `--include` 的值改为 `scenes/zhiyi_indoor.pcd`。原始全楼点云 `zhiyi_building.pcd` 仅供建模对照。
 
-### 核心目标
-1. **自主探索与实时建图（Exploration & Mapping）**：在无先验地图条件下，结合 Frontier 边界探索算法与 `ROG-Map`，自主完成目标楼层的遍历与三维点云地图（`.pcd`）构建。
-2. **高速精准室内导航（High-Speed Navigation）**：基于建好的楼层地图，支持任意跨房间目标点（如“一楼大厅 → 指定教室讲台”）的高速、平滑、无碰撞穿行。
-3. **动态避障与场景可视化（Highlight）**：在狭窄走廊引入动态行人避障验证 `SUPER` 高频重规划性能，并配合自定义 Blender 室内场景输出高保真演示视频。
-
----
-
-## 2. 系统架构
-
-系统基于 **ROS2** 与 **MARSIM** 仿真环境搭建，采用三层解耦设计：
-
-* **决策与任务层（Python / ROS2）**
-  * **探索模式**：Frontier 边界检测 + 信息增益打分，生成下一个探索目标点。
-  * **导航模式**：全局路径搜索（A* / 拓扑），向 `SUPER` 下发滚动子航点（`x, y, z, yaw`）。
-* **核心建图与高速避障层（C++ / ROS2）**
-  * **ROG-Map**：维护三维滑窗占据栅格与膨胀地图。
-  * **SUPER 局部规划器**：输出高速、平滑、动力学可行的无碰撞轨迹（位置、速度、加速度、Jerk、Yaw）。
-* **仿真与可视化层**
-  * **MARSIM**：加载自定义教学楼 `.pcd` / `.obj` 地图，模拟激光雷达与无人机动力学。
-  * **RViz**：实时展示建图过程、`ROG-Map`、规划轨迹与飞行状态。
-  * **Blender（视觉增强）**：同步位姿渲染第三人称/FPV 演示视频。
-
----
-
-## 3. 室内场景构建说明
-
-为避免实地扫描的玻璃透光、长走廊漂移及杂物噪点问题，本项目采用**自主搭建虚拟教学楼单层室内场景**的方式：
-
-* **场景构成**：大厅、长走廊、门框（验证窄道穿行）、教室课桌椅与立柱（验证密集避障），保留统一公制单位（`1 unit = 1 m`，地面 `Z = 0`）。
-* **资产流转**：在 Blender 中完成建模后，导出几何干净的 `.pcd` / `.obj` 地图供 `MARSIM` 与 `SUPER` 加载；同时保留材质与外观，便于后期录制“室外飞入室内”转场或高保真演示视频。
-
----
-
-## 4. 开发里程碑（参考周期：4–6 周）
-
-- [ ] **阶段一：环境与基线跑通**
-  - 使用 `MARSIM` 默认室内地图跑通 `SUPER` 与探索代码基线。
-  - 完成初版教学楼单层结构建模（墙体 + 门框）并导出 `.pcd` 地图。
-- [ ] **阶段二：自主探索与实时建图**
-  - 替换为自定义教学楼地图，打通 `Frontier` → `SUPER` → `ROG-Map` 闭环，实现全楼层自主探索与地图保存。
-- [ ] **阶段三：高速导航与动态避障**
-  - 完成建图后任意两点精准导航联调，重点调优窄门框穿行、拐角减速及走廊动态行人避让参数。
-- [ ] **阶段四：指标统计与视频录制**
-  - 收集核心量化指标（建图覆盖率、探索耗时、规划耗时、平均巡航速度、零碰撞率）。
-  - 完成 RViz 建图画面 + Blender/FPV 视角的最终演示视频合成。
-
----
-
-## 5. 建议仓库目录结构
-
-```text
-├── docs/                   # 方案文档、场景布局图、演示PPT与实验数据
-├── scenes/                 # Blender 源文件及导出的 .pcd / .obj 地图
-├── src/
-│   ├── super_sim/          # SUPER + ROG-Map + MARSIM 仿真配置与启动文件
-│   ├── exploration/        # Frontier 自主探索节点
-│   ├── global_planner/     # 全局路径引导（A* / 子航点发布）
-│   └── task_manager/       # 探索/导航模式切换状态机
-├── scripts/                # 地图转换、指标统计与录屏辅助脚本
-└── README.md
+```bash
+git lfs install --local
+git lfs pull --include="scenes/zhiyi_indoor.pcd,scenes/zhiyi_duplex.pcd"
 ```
 
----
+首次克隆可使用 `GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/Mplus0/SUPER-Indoor-Nav.git` 跳过自动下载，再按上面的步骤获取所需地图。校验值见 [地图清单](docker/maps.sha256)。
 
-## 6. 核心参考与依赖
+在本仓库根目录执行：
 
-* **导航与避障核心**：[hku-mars/SUPER](https://github.com/hku-mars/SUPER)（含 `ROG-Map`）
-* **仿真环境**：`MARSIM` / `ROS2` / `RViz`
-* **建模与渲染工具**：`Blender` / `CloudCompare`（用于 `.ply` / `.obj` 转 `.pcd` 及点云检查）
+```bash
+# 编译依赖和六个 ROS 包，分别启动两张地图做静态预检，结束后自动退出
+./scripts/preflight.sh indoor duplex
+
+# 持续运行，默认单层。切换地图会重新创建 nav 容器
+docker compose up -d nav
+docker compose exec nav bash
+# 在容器内查看传感器，Ctrl+C 停止统计，exit 返回宿主机
+rostopic hz /cloud_registered
+
+# 回到宿主机
+SCENE=duplex docker compose up -d --force-recreate nav
+docker compose logs -f nav
+# Ctrl+C 退出日志后停止
+docker compose down
+```
+
+预检不下发目标或位置指令。运行中的 ROS 节点位于同一容器，使用 `docker compose exec nav bash` 接入。另起 `docker compose run` 会创建独立的 ROS 环境。
+
+[环境、启动与排错](docs/docker.md) · [任务目标、技术栈与验收](docs/mission.md) · [单层场景](scripts/INDOOR.md) · [双层场景](scripts/DUPLEX.md)
+
+## 场景选择
+
+| SCENE | 几何与用途 | 地图 |
+|---|---|---|
+| `indoor` | 13 个房间，验证窄门、桌椅、走廊和基本建图 | 4,564,615 点 |
+| `duplex` | 18 个房间、双内梯、二楼平台和外梯，验证三维目标与室内外切换 | 15,889,462 点 |
+
+两图均为二进制 XYZ，体素 5 cm，单位米，Z 向上，坐标系 `world`。初始悬停点为 `(-16, 3.48, 1.35)`。首层地面 Z = 0，二楼平台 Z = 3.744。用浏览器打开 [双层导览](previews/duplex.html) 或 [首层导览](previews/indoor.html) 查看房间与剖面图。
+
+## 任务边界
+
+- **当前阶段**准备可复现的飞行前基线，验证地图加载、里程计、模拟雷达、局部占据地图和控制话题连接。Perfect Drone 使用理想跟踪与仿真真值里程计，定位误差尚未纳入。
+- **下一阶段**先完成手动控制和短距离目标导航，再依次验证自主探索、全局地图保存、楼层切换与提速。项目尚未实现自动探索或动态行人避障。
+- **实验约束**完整 PCD 仅供仿真器和离线评估使用。探索节点不得订阅全图、读取门表或采用参考路线作为先验。参考环线只用于几何验收和对照实验。
+
+## 仓库约定
+
+- `docker/` 管理系统依赖、运行时参数、ROS 启动与预检。团队新增的 Catkin 包放在 `src/`。
+- `scenes/` 保存模型与点云，`previews/` 保存渲染导览，`scripts/` 保存重建与验收脚本。Blender 不属于飞行容器依赖。
+- 外部 [SUPER](https://github.com/hku-mars/SUPER) 使用团队工作树。只在 Docker 工作卷内选择 ROS 版本，避免改写组员本机的上游源码。提交前先核对大文件交付方式，运行日志和构建目录不入库。

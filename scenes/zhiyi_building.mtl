@@ -1,0 +1,493 @@
+newmtl zy_1
+Kd 0.515625 0.578125 0.375
+map_Kd textures/grass.png
+
+newmtl zy_2
+Kd 0.515625 0.578125 0.359375
+map_Kd textures/grass.png
+
+newmtl zy_3
+Kd 0.5 0.578125 0.359375
+map_Kd textures/grass.png
+
+newmtl zy_4
+Kd 0.5 0.5625 0.359375
+map_Kd textures/grass.png
+
+newmtl zy_5
+Kd 0.515625 0.59375 0.375
+map_Kd textures/grass.png
+
+newmtl zy_6
+Kd 0.5 0.546875 0.359375
+map_Kd textures/grass.png
+
+newmtl zy_7
+Kd 0.484375 0.546875 0.359375
+map_Kd textures/grass.png
+
+newmtl zy_8
+Kd 0.53125 0.59375 0.375
+map_Kd textures/grass.png
+
+newmtl zy_9
+Kd 0.53125 0.59375 0.390625
+map_Kd textures/grass.png
+
+newmtl zy_10
+Kd 0.53125 0.609375 0.390625
+map_Kd textures/grass.png
+
+newmtl zy_11
+Kd 0.484375 0.546875 0.34375
+map_Kd textures/grass.png
+
+newmtl zy_12
+Kd 0.484375 0.53125 0.34375
+map_Kd textures/grass.png
+
+newmtl zy_13
+Kd 0.46875 0.53125 0.34375
+map_Kd textures/grass.png
+
+newmtl zy_14
+Kd 0.546875 0.609375 0.390625
+map_Kd textures/grass.png
+
+newmtl zy_15
+Kd 0.546875 0.625 0.390625
+map_Kd textures/grass.png
+
+newmtl zy_16
+Kd 0.46875 0.515625 0.34375
+map_Kd textures/grass.png
+
+newmtl zy_17
+Kd 0.46875 0.515625 0.328125
+map_Kd textures/grass.png
+
+newmtl zy_18
+Kd 0.453125 0.515625 0.328125
+map_Kd textures/grass.png
+
+newmtl zy_19
+Kd 0.546875 0.625 0.40625
+map_Kd textures/grass.png
+
+newmtl zy_20
+Kd 0.803922 0.796078 0.760784
+
+newmtl zy_21
+Kd 0.898039 0.905882 0.890196
+
+newmtl zy_22
+Kd 0.356863 0.407843 0.396078
+
+newmtl zy_23
+Kd 0.780392 0.788235 0.74902
+
+newmtl zy_24
+Kd 0.14902 0.184314 0.211765
+
+newmtl zy_25
+Kd 1 0.894118 0.729412
+
+newmtl zy_26
+Kd 0.235294 0.282353 0.286275
+
+newmtl zy_27
+Kd 0.47451 0.329412 0.215686
+
+newmtl zy_28
+Kd 0.898039 0.890196 0.862745
+
+newmtl zy_29
+Kd 1 1 1
+map_Kd textures/arts.png
+
+newmtl zy_30
+Kd 0.623529 0.709804 0.658824
+d 0.42
+map_Kd textures/clear.png
+
+newmtl zy_31
+Kd 0.435294 0.529412 0.54902
+d 0.42
+map_Kd textures/glass.png
+
+newmtl zy_32
+Kd 0.5625 0.609375 0.375
+map_Kd textures/grass.png
+
+newmtl zy_33
+Kd 0.265625 0.40625 0.25
+map_Kd textures/leaves.png
+
+newmtl zy_34
+Kd 0.28125 0.421875 0.25
+map_Kd textures/leaves.png
+
+newmtl zy_35
+Kd 0.296875 0.4375 0.25
+map_Kd textures/leaves.png
+
+newmtl zy_36
+Kd 0.3125 0.453125 0.25
+map_Kd textures/leaves.png
+
+newmtl zy_37
+Kd 0.328125 0.453125 0.25
+map_Kd textures/leaves.png
+
+newmtl zy_38
+Kd 0.34375 0.46875 0.25
+map_Kd textures/leaves.png
+
+newmtl zy_39
+Kd 0.359375 0.484375 0.25
+map_Kd textures/leaves.png
+
+newmtl zy_40
+Kd 0.375 0.5 0.25
+map_Kd textures/leaves.png
+
+newmtl zy_41
+Kd 0.390625 0.5 0.25
+map_Kd textures/leaves.png
+
+newmtl zy_42
+Kd 0.40625 0.515625 0.25
+map_Kd textures/leaves.png
+
+newmtl zy_43
+Kd 0.640625 0.140625 0.109375
+map_Kd textures/leaves.png
+
+newmtl zy_44
+Kd 0.65625 0.15625 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_45
+Kd 0.671875 0.15625 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_46
+Kd 0.6875 0.15625 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_47
+Kd 0.703125 0.15625 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_48
+Kd 0.71875 0.171875 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_49
+Kd 0.71875 0.15625 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_50
+Kd 0.734375 0.171875 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_51
+Kd 0.734375 0.171875 0.140625
+map_Kd textures/leaves.png
+
+newmtl zy_52
+Kd 0.75 0.171875 0.140625
+map_Kd textures/leaves.png
+
+newmtl zy_53
+Kd 0.765625 0.171875 0.140625
+map_Kd textures/leaves.png
+
+newmtl zy_54
+Kd 0.671875 0.140625 0.109375
+map_Kd textures/leaves.png
+
+newmtl zy_55
+Kd 0.734375 0.15625 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_56
+Kd 0.75 0.171875 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_57
+Kd 0.75 0.15625 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_58
+Kd 0.765625 0.171875 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_59
+Kd 0.78125 0.171875 0.140625
+map_Kd textures/leaves.png
+
+newmtl zy_60
+Kd 0.796875 0.171875 0.140625
+map_Kd textures/leaves.png
+
+newmtl zy_61
+Kd 0.703125 0.140625 0.109375
+map_Kd textures/leaves.png
+
+newmtl zy_62
+Kd 0.765625 0.15625 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_63
+Kd 0.78125 0.171875 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_64
+Kd 0.78125 0.15625 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_65
+Kd 0.796875 0.171875 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_66
+Kd 0.8125 0.171875 0.140625
+map_Kd textures/leaves.png
+
+newmtl zy_67
+Kd 0.828125 0.171875 0.140625
+map_Kd textures/leaves.png
+
+newmtl zy_68
+Kd 0.734375 0.140625 0.109375
+map_Kd textures/leaves.png
+
+newmtl zy_69
+Kd 0.796875 0.15625 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_70
+Kd 0.8125 0.171875 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_71
+Kd 0.828125 0.171875 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_72
+Kd 0.8125 0.15625 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_73
+Kd 0.84375 0.171875 0.140625
+map_Kd textures/leaves.png
+
+newmtl zy_74
+Kd 0.859375 0.171875 0.140625
+map_Kd textures/leaves.png
+
+newmtl zy_75
+Kd 0.75 0.140625 0.109375
+map_Kd textures/leaves.png
+
+newmtl zy_76
+Kd 0.828125 0.15625 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_77
+Kd 0.84375 0.171875 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_78
+Kd 0.859375 0.171875 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_79
+Kd 0.84375 0.15625 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_80
+Kd 0.875 0.171875 0.140625
+map_Kd textures/leaves.png
+
+newmtl zy_81
+Kd 0.890625 0.171875 0.140625
+map_Kd textures/leaves.png
+
+newmtl zy_82
+Kd 0.78125 0.140625 0.109375
+map_Kd textures/leaves.png
+
+newmtl zy_83
+Kd 0.859375 0.15625 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_84
+Kd 0.875 0.171875 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_85
+Kd 0.890625 0.171875 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_86
+Kd 0.875 0.15625 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_87
+Kd 0.90625 0.171875 0.140625
+map_Kd textures/leaves.png
+
+newmtl zy_88
+Kd 0.921875 0.171875 0.140625
+map_Kd textures/leaves.png
+
+newmtl zy_89
+Kd 0.8125 0.140625 0.109375
+map_Kd textures/leaves.png
+
+newmtl zy_90
+Kd 0.890625 0.15625 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_91
+Kd 0.90625 0.171875 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_92
+Kd 0.921875 0.171875 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_93
+Kd 0.90625 0.15625 0.125
+map_Kd textures/leaves.png
+
+newmtl zy_94
+Kd 0.9375 0.171875 0.140625
+map_Kd textures/leaves.png
+
+newmtl zy_95
+Kd 0.953125 0.171875 0.140625
+map_Kd textures/leaves.png
+
+newmtl zy_96
+Kd 0.741176 0.733333 0.686275
+map_Kd textures/paving.png
+
+newmtl zy_97
+Kd 0.478431 0.494118 0.482353
+map_Kd textures/paving.png
+
+newmtl zy_98
+Kd 0.729412 0.733333 0.698039
+map_Kd textures/plaster.png
+
+newmtl zy_99
+Kd 0.964706 0.968627 0.952941
+map_Kd textures/plaster.png
+
+newmtl zy_100
+Kd 1 1 1
+map_Kd textures/print0.png
+
+newmtl zy_101
+Kd 1 1 1
+map_Kd textures/print1.png
+
+newmtl zy_102
+Kd 1 1 1
+map_Kd textures/print2.png
+
+newmtl zy_103
+Kd 0.953125 0.953125 0.953125
+map_Kd textures/spray.png
+
+newmtl zy_104
+Kd 0.984375 0.984375 0.984375
+map_Kd textures/spray.png
+
+newmtl zy_105
+Kd 1.0625 1.0625 1.0625
+map_Kd textures/spray.png
+
+newmtl zy_106
+Kd 1.03125 1.03125 1.03125
+map_Kd textures/spray.png
+
+newmtl zy_107
+Kd 1.04688 1.04688 1.04688
+map_Kd textures/spray.png
+
+newmtl zy_108
+Kd 0.8125 0.8125 0.8125
+map_Kd textures/spray.png
+
+newmtl zy_109
+Kd 0.84375 0.84375 0.84375
+map_Kd textures/spray.png
+
+newmtl zy_110
+Kd 0.859375 0.859375 0.859375
+map_Kd textures/spray.png
+
+newmtl zy_111
+Kd 1.01562 1.01562 1.01562
+map_Kd textures/spray.png
+
+newmtl zy_112
+Kd 0.890625 0.890625 0.890625
+map_Kd textures/spray.png
+
+newmtl zy_113
+Kd 1 1 1
+map_Kd textures/spray.png
+
+newmtl zy_114
+Kd 0.9375 0.9375 0.9375
+map_Kd textures/spray.png
+
+newmtl zy_115
+Kd 0.78125 0.78125 0.78125
+map_Kd textures/spray.png
+
+newmtl zy_116
+Kd 0.96875 0.96875 0.96875
+map_Kd textures/spray.png
+
+newmtl zy_117
+Kd 0.90625 0.90625 0.90625
+map_Kd textures/spray.png
+
+newmtl zy_118
+Kd 0.796875 0.796875 0.796875
+map_Kd textures/spray.png
+
+newmtl zy_119
+Kd 0.828125 0.828125 0.828125
+map_Kd textures/spray.png
+
+newmtl zy_120
+Kd 0.921875 0.921875 0.921875
+map_Kd textures/spray.png
+
+newmtl zy_121
+Kd 0.875 0.875 0.875
+map_Kd textures/spray.png
+
+newmtl zy_122
+Kd 0.713726 0.494118 0.305882
+map_Kd textures/wood.png
+
+newmtl zy_123
+Kd 0.560784 0.556863 0.407843
+map_Kd textures/wood.png
+
+newmtl zy_124
+Kd 0.4 0.317647 0.219608
+map_Kd textures/wood.png
+
+newmtl zy_125
+Kd 0.760784 0.721569 0.607843
+map_Kd textures/paving.png
+

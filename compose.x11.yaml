@@ -1,0 +1,9 @@
+# Optional native Linux desktop override. Use a scoped Xauthority cookie.
+services:
+  nav:
+    environment:
+      DISPLAY: ${DISPLAY:?set DISPLAY}
+      XAUTHORITY: /tmp/zhiyi.xauth
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:ro
+      - ${NAV_XAUTH:?set NAV_XAUTH}:/tmp/zhiyi.xauth:ro

@@ -1,0 +1,72 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>致艺楼 · 双层导览</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f2ec;color:#173c3c;font:15px/1.6 system-ui,sans-serif}main{max-width:1350px;margin:auto;padding:2.6vh 3vw}
+header,footer,.controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(21px,2.5vw,31px);margin:0;letter-spacing:.04em}small{color:#536b66;letter-spacing:.05em}
+article{display:grid;grid-template-columns:minmax(0,1fr) 164px;gap:22px;margin:18px 0}nav{display:flex;flex-direction:column;gap:4px}
+button{font:inherit;cursor:pointer;border:1px solid #c2c7bf;border-radius:7px;background:transparent;color:inherit;text-align:left;padding:6px 13px}
+button:hover{background:#e3eae4}button[aria-pressed=true]{background:#135654;color:white;border-color:#135654}
+nav button{flex:1;border:0;display:flex;gap:15px;align-items:center}nav span{font:12px monospace;opacity:.72}figure{position:relative;margin:0}
+img{display:block;width:100%;border-radius:10px}svg{pointer-events:none;position:absolute;inset:0;width:100%;height:100%}
+#labels button{position:absolute;transform:translate(-50%,-50%);font-size:clamp(10px,1.09vw,15px);padding:.12em .58em;white-space:nowrap;background:#124846ed;border:1px solid #ffffff99;color:white}
+#labels button:hover{background:#a64c2c}.controls{justify-content:start;margin-top:12px;gap:7px}.controls button{font-size:14px}
+p{margin:12px 0 0}a{color:inherit}#routeInfo{font-size:14px;color:#305552}
+@media(max-width:850px){article{display:flex;flex-direction:column;gap:14px}nav{flex-direction:row;flex-wrap:wrap;gap:1px}nav button{flex:none;padding:4px 8px}nav span{display:none}#labels button{font-size:10px}.controls{gap:3px}.controls button{padding:5px 7px}}
+</style>
+<main><header><h1>致艺楼 · 双层空间导览</h1><small>深圳大学　/　艺术学院　　01–02 F</small></header>
+<article><div><figure><img alt=""><svg viewBox="0 0 1280 800"></svg><div id="labels"></div></figure>
+<div class="controls"><button>空间标注</button><button>室内环线</button><button>露台环线</button><span id="routeInfo"></span></div>
+<p></p></div><nav></nav></article>
+<footer><small>方向键切换视角　·　环线为静态几何检查路径，未经飞行验证</small><a target="_blank">打开原图 ↗</a></footer></main>
+<script>
+const views=[
+['upper','二楼俯视','西翼是画室和展廊，穿过中央连廊可到东翼舞蹈室、雕塑工坊和室外平台。'],
+['lower','首层俯视','西梯位于入口展厅，东梯在合奏厅东侧。两梯都连接二楼。'],
+['west_stair','西翼楼梯','从入口展厅沿木色踏步上楼，中途设 1.56 米深的休息平台。'],
+['landing','二楼梯口','从西梯上到二楼，绕过栏杆即进入作品展廊。'],
+['gallery','作品展廊','沿错位展墙向东，经过中央连廊进入东翼。'],
+['drawing','写生室','A201　16 组画架与画凳，靠窗设写生台。'],
+['print','版画工坊','A202　9 张工作台、36 个圆凳与纸卷架。'],
+['dance','舞蹈室','D201 · D202　木色地面、双层把杆与训练垫。'],
+['sculpture','雕塑工坊','S201　分组工作台和高低变化的雕塑习作。'],
+['east_stair','东翼楼梯','东梯连接二楼露台前厅与首层合奏厅。'],
+['exit','室内外门廊','绕过东梯井北端，穿过绿色门楣可抵达原有室外平台。'],
+['terrace','室外平台','平台与二楼地板同高，沿外侧玻璃栏板向南即到室外楼梯。'],
+['outside','广场外梯','从前广场望向原有的 21 级室外楼梯。']]
+const paths={"interior": [[-16, 3.48, 1.35], [-16, 5.5, 1.35], [16.16, 5.5, 1.35], [16.16, -4.79, 1.35], [31.1, -4.79, 1.35], [31.1, -5.34, 1.35], [31.1, -9.06, 3.222], [31.1, -10.620000000000001, 3.222], [31.1, -14.34, 5.094], [31.1, -15.52, 5.094], [27.9, -15.52, 5.094], [27.9, -3.98, 5.094], [27.9, 1.29, 5.094], [-8.3, 1.29, 5.094], [-8.3, -8.1, 5.094], [-12.48, -8.1, 5.094], [-12.48, -6.45, 5.094], [-12.48, -2.7300000000000004, 3.222], [-12.48, -1.1700000000000004, 3.222], [-12.48, 2.55, 1.35], [-12.48, 3.48, 1.35], [-16, 3.48, 1.35]], "exterior": [[-16, 3.48, 1.35], [-12.48, 3.48, 1.35], [-12.48, 2.55, 1.35], [-12.48, -1.1700000000000004, 3.222], [-12.48, -2.7300000000000004, 3.222], [-12.48, -6.45, 5.094], [-12.48, -8.1, 5.094], [-8.3, -8.1, 5.094], [-8.3, 1.29, 5.094], [27.9, 1.29, 5.094], [27.9, -3.98, 5.094], [38.56, -3.98, 5.094], [38.56, -21.4, 5.094], [38.56, -30.1, 1.63], [38.56, -32.6, 1.63], [-16, -32.6, 1.63], [-16, -6, 1.35], [-16, 3.48, 1.35]]}
+let index=0,mode=0
+const $=s=>document.querySelector(s), buttons=[...document.querySelectorAll('.controls button')]
+views.forEach(([slug,name],i)=>{let b=document.createElement('button');b.innerHTML='<span>'+String(i+1).padStart(2,'0')+'</span>'+name;b.onclick=()=>show(i);$('nav').append(b)})
+buttons.forEach((b,i)=>b.onclick=()=>{mode=i;show(index<2?index:0)})
+function show(i){
+ index=(i+views.length)%views.length
+ const [slug,name,desc]=views[index],src='duplex_'+slug+'.png'
+ $('img').src=src;$('img').alt=name;$('p').textContent=desc;$('a').href=src
+ Array.from($('nav').children).forEach((b,j)=>b.setAttribute('aria-pressed',j===index))
+ $('#labels').replaceChildren();$('svg').replaceChildren()
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j===mode&&index<2))
+ $('#routeInfo').textContent=''
+ if(index>1)return
+ if(!mode){
+ const marks=index===0?[[5,-29,13],[6,-12,13],[4,-26,-4],[3,-12,-4],[7,16,11],[8,11,-8],[9,31,-11],[11,39,-8],[12,39,-25]]:[[2,-12,-2],[9,31,-10]]
+ for(const [j,x,y] of marks){
+ let b=document.createElement('button');b.textContent=views[j][1];b.style.left=(50+100*(x-3)/92)+'%';b.style.top=(50-100*(y+4.5)/57.5)+'%';b.onclick=()=>show(j);$('#labels').append(b)}
+ }else{
+ const pts=mode===1?paths.interior:paths.exterior
+ $('#routeInfo').textContent=(mode===1?'156.8 m':'201.6 m')+'　蓝绿色为首层，橙色为二楼，紫色为楼梯'
+ const project=([x,y])=>[640+(x-3)*1280/92,400-(y+4.5)*1280/92]
+ const svg=$('svg')
+ for(let k=1;k<pts.length;k++){
+ let a=pts[k-1],b=pts[k],z=(a[2]+b[2])/2
+ let color=Math.abs(a[2]-b[2])>.3 || z===3.222?'#8254b7':z<3?'#00776d':'#e15a21'
+ let [x,y]=project(a),[u,v]=project(b)
+ for(let [c,w] of [['white',9],[color,5]])svg.insertAdjacentHTML('beforeend','<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round"/>')
+ }
+ let [x,y]=project(pts[0]);svg.insertAdjacentHTML('beforeend','<circle cx="'+x+'" cy="'+y+'" r="9" fill="#143c3b" stroke="white" stroke-width="3"/>')
+ }
+}
+document.onkeydown=e=>{if(e.key==='ArrowLeft')show(index-1);if(e.key==='ArrowRight')show(index+1)}
+show(0)
+</script></html>

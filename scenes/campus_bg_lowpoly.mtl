@@ -1,0 +1,2248 @@
+newmtl bg_1
+Kd 0.4375 0.53125 0.296875
+map_Kd textures/grass.png
+
+newmtl bg_2
+Kd 0.4375 0.546875 0.296875
+map_Kd textures/grass.png
+
+newmtl bg_3
+Kd 0.4375 0.546875 0.3125
+map_Kd textures/grass.png
+
+newmtl bg_4
+Kd 0.421875 0.53125 0.296875
+map_Kd textures/grass.png
+
+newmtl bg_5
+Kd 0.453125 0.546875 0.3125
+map_Kd textures/grass.png
+
+newmtl bg_6
+Kd 0.453125 0.5625 0.3125
+map_Kd textures/grass.png
+
+newmtl bg_7
+Kd 0.421875 0.515625 0.296875
+map_Kd textures/grass.png
+
+newmtl bg_8
+Kd 0.421875 0.515625 0.28125
+map_Kd textures/grass.png
+
+newmtl bg_9
+Kd 0.46875 0.5625 0.3125
+map_Kd textures/grass.png
+
+newmtl bg_10
+Kd 0.46875 0.578125 0.3125
+map_Kd textures/grass.png
+
+newmtl bg_11
+Kd 0.46875 0.578125 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_12
+Kd 0.40625 0.515625 0.28125
+map_Kd textures/grass.png
+
+newmtl bg_13
+Kd 0.40625 0.5 0.28125
+map_Kd textures/grass.png
+
+newmtl bg_14
+Kd 0.46875 0.59375 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_15
+Kd 0.484375 0.59375 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_16
+Kd 0.40625 0.46875 0.3125
+map_Kd textures/rock.png
+
+newmtl bg_17
+Kd 0.390625 0.453125 0.3125
+map_Kd textures/rock.png
+
+newmtl bg_18
+Kd 0.40625 0.453125 0.3125
+map_Kd textures/rock.png
+
+newmtl bg_19
+Kd 0.40625 0.46875 0.328125
+map_Kd textures/rock.png
+
+newmtl bg_20
+Kd 0.421875 0.46875 0.328125
+map_Kd textures/rock.png
+
+newmtl bg_21
+Kd 0.390625 0.4375 0.296875
+map_Kd textures/rock.png
+
+newmtl bg_22
+Kd 0.375 0.4375 0.296875
+map_Kd textures/rock.png
+
+newmtl bg_23
+Kd 0.375 0.421875 0.296875
+map_Kd textures/rock.png
+
+newmtl bg_24
+Kd 0.390625 0.4375 0.3125
+map_Kd textures/rock.png
+
+newmtl bg_25
+Kd 0.421875 0.484375 0.328125
+map_Kd textures/rock.png
+
+newmtl bg_26
+Kd 0.375 0.40625 0.296875
+map_Kd textures/rock.png
+
+newmtl bg_27
+Kd 0.40625 0.453125 0.328125
+map_Kd textures/rock.png
+
+newmtl bg_28
+Kd 0.40625 0.4375 0.3125
+map_Kd textures/rock.png
+
+newmtl bg_29
+Kd 0.421875 0.453125 0.328125
+map_Kd textures/rock.png
+
+newmtl bg_30
+Kd 0.421875 0.453125 0.34375
+map_Kd textures/rock.png
+
+newmtl bg_31
+Kd 0.40625 0.4375 0.328125
+map_Kd textures/rock.png
+
+newmtl bg_32
+Kd 0.359375 0.40625 0.28125
+map_Kd textures/rock.png
+
+newmtl bg_33
+Kd 0.390625 0.421875 0.3125
+map_Kd textures/rock.png
+
+newmtl bg_34
+Kd 0.421875 0.4375 0.328125
+map_Kd textures/rock.png
+
+newmtl bg_35
+Kd 0.421875 0.46875 0.34375
+map_Kd textures/rock.png
+
+newmtl bg_36
+Kd 0.4375 0.46875 0.34375
+map_Kd textures/rock.png
+
+newmtl bg_37
+Kd 0.359375 0.40625 0.296875
+map_Kd textures/rock.png
+
+newmtl bg_38
+Kd 0.40625 0.421875 0.3125
+map_Kd textures/rock.png
+
+newmtl bg_39
+Kd 0.375 0.421875 0.3125
+map_Kd textures/rock.png
+
+newmtl bg_40
+Kd 0.40625 0.421875 0.328125
+map_Kd textures/rock.png
+
+newmtl bg_41
+Kd 0.421875 0.421875 0.34375
+map_Kd textures/rock.png
+
+newmtl bg_42
+Kd 0.4375 0.4375 0.34375
+map_Kd textures/rock.png
+
+newmtl bg_43
+Kd 0.4375 0.4375 0.359375
+map_Kd textures/rock.png
+
+newmtl bg_44
+Kd 0.453125 0.4375 0.359375
+map_Kd textures/rock.png
+
+newmtl bg_45
+Kd 0.421875 0.4375 0.34375
+map_Kd textures/rock.png
+
+newmtl bg_46
+Kd 0.421875 0.421875 0.328125
+map_Kd textures/rock.png
+
+newmtl bg_47
+Kd 0.390625 0.40625 0.3125
+map_Kd textures/rock.png
+
+newmtl bg_48
+Kd 0.4375 0.421875 0.359375
+map_Kd textures/rock.png
+
+newmtl bg_49
+Kd 0.4375 0.453125 0.359375
+map_Kd textures/rock.png
+
+newmtl bg_50
+Kd 0.46875 0.453125 0.375
+map_Kd textures/rock.png
+
+newmtl bg_51
+Kd 0.453125 0.453125 0.359375
+map_Kd textures/rock.png
+
+newmtl bg_52
+Kd 0.359375 0.390625 0.28125
+map_Kd textures/rock.png
+
+newmtl bg_53
+Kd 0.453125 0.4375 0.375
+map_Kd textures/rock.png
+
+newmtl bg_54
+Kd 0.453125 0.453125 0.375
+map_Kd textures/rock.png
+
+newmtl bg_55
+Kd 0.4375 0.453125 0.34375
+map_Kd textures/rock.png
+
+newmtl bg_56
+Kd 0.390625 0.421875 0.296875
+map_Kd textures/rock.png
+
+newmtl bg_57
+Kd 0.40625 0.40625 0.3125
+map_Kd textures/rock.png
+
+newmtl bg_58
+Kd 0.359375 0.390625 0.296875
+map_Kd textures/rock.png
+
+newmtl bg_59
+Kd 0.4375 0.421875 0.34375
+map_Kd textures/rock.png
+
+newmtl bg_60
+Kd 0.40625 0.40625 0.328125
+map_Kd textures/rock.png
+
+newmtl bg_61
+Kd 0.453125 0.46875 0.375
+map_Kd textures/rock.png
+
+newmtl bg_62
+Kd 0.453125 0.46875 0.359375
+map_Kd textures/rock.png
+
+newmtl bg_63
+Kd 0.46875 0.46875 0.390625
+map_Kd textures/rock.png
+
+newmtl bg_64
+Kd 0.484375 0.453125 0.390625
+map_Kd textures/rock.png
+
+newmtl bg_65
+Kd 0.46875 0.453125 0.390625
+map_Kd textures/rock.png
+
+newmtl bg_66
+Kd 0.5 0.46875 0.40625
+map_Kd textures/rock.png
+
+newmtl bg_67
+Kd 0.46875 0.4375 0.390625
+map_Kd textures/rock.png
+
+newmtl bg_68
+Kd 0.484375 0.453125 0.40625
+map_Kd textures/rock.png
+
+newmtl bg_69
+Kd 0.46875 0.4375 0.375
+map_Kd textures/rock.png
+
+newmtl bg_70
+Kd 0.390625 0.40625 0.328125
+map_Kd textures/rock.png
+
+newmtl bg_71
+Kd 0.515625 0.484375 0.421875
+map_Kd textures/rock.png
+
+newmtl bg_72
+Kd 0.484375 0.46875 0.390625
+map_Kd textures/rock.png
+
+newmtl bg_73
+Kd 0.484375 0.484375 0.390625
+map_Kd textures/rock.png
+
+newmtl bg_74
+Kd 0.484375 0.484375 0.40625
+map_Kd textures/rock.png
+
+newmtl bg_75
+Kd 0.484375 0.46875 0.40625
+map_Kd textures/rock.png
+
+newmtl bg_76
+Kd 0.375 0.40625 0.3125
+map_Kd textures/rock.png
+
+newmtl bg_77
+Kd 0.5 0.46875 0.421875
+map_Kd textures/rock.png
+
+newmtl bg_78
+Kd 0.46875 0.46875 0.375
+map_Kd textures/rock.png
+
+newmtl bg_79
+Kd 0.4375 0.46875 0.359375
+map_Kd textures/rock.png
+
+newmtl bg_80
+Kd 0.5 0.484375 0.40625
+map_Kd textures/rock.png
+
+newmtl bg_81
+Kd 0.453125 0.421875 0.375
+map_Kd textures/rock.png
+
+newmtl bg_82
+Kd 0.421875 0.4375 0.359375
+map_Kd textures/rock.png
+
+newmtl bg_83
+Kd 0.5 0.484375 0.421875
+map_Kd textures/rock.png
+
+newmtl bg_84
+Kd 0.453125 0.4375 0.390625
+map_Kd textures/rock.png
+
+newmtl bg_85
+Kd 0.4375 0.421875 0.375
+map_Kd textures/rock.png
+
+newmtl bg_86
+Kd 0.421875 0.40625 0.359375
+map_Kd textures/rock.png
+
+newmtl bg_87
+Kd 0.4375 0.40625 0.359375
+map_Kd textures/rock.png
+
+newmtl bg_88
+Kd 0.421875 0.40625 0.34375
+map_Kd textures/rock.png
+
+newmtl bg_89
+Kd 0.4375 0.40625 0.375
+map_Kd textures/rock.png
+
+newmtl bg_90
+Kd 0.46875 0.453125 0.40625
+map_Kd textures/rock.png
+
+newmtl bg_91
+Kd 0.421875 0.390625 0.359375
+map_Kd textures/rock.png
+
+newmtl bg_92
+Kd 0.421875 0.390625 0.34375
+map_Kd textures/rock.png
+
+newmtl bg_93
+Kd 0.40625 0.40625 0.34375
+map_Kd textures/rock.png
+
+newmtl bg_94
+Kd 0.40625 0.390625 0.34375
+map_Kd textures/rock.png
+
+newmtl bg_95
+Kd 0.421875 0.421875 0.359375
+map_Kd textures/rock.png
+
+newmtl bg_96
+Kd 0.453125 0.421875 0.390625
+map_Kd textures/rock.png
+
+newmtl bg_97
+Kd 0.40625 0.390625 0.359375
+map_Kd textures/rock.png
+
+newmtl bg_98
+Kd 0.40625 0.375 0.34375
+map_Kd textures/rock.png
+
+newmtl bg_99
+Kd 0.46875 0.4375 0.40625
+map_Kd textures/rock.png
+
+newmtl bg_100
+Kd 0.4375 0.421875 0.390625
+map_Kd textures/rock.png
+
+newmtl bg_101
+Kd 0.421875 0.40625 0.375
+map_Kd textures/rock.png
+
+newmtl bg_102
+Kd 0.390625 0.375 0.34375
+map_Kd textures/rock.png
+
+newmtl bg_103
+Kd 0.40625 0.375 0.359375
+map_Kd textures/rock.png
+
+newmtl bg_104
+Kd 0.375 0.359375 0.328125
+map_Kd textures/rock.png
+
+newmtl bg_105
+Kd 0.390625 0.359375 0.34375
+map_Kd textures/rock.png
+
+newmtl bg_106
+Kd 0.390625 0.359375 0.328125
+map_Kd textures/rock.png
+
+newmtl bg_107
+Kd 0.390625 0.375 0.359375
+map_Kd textures/rock.png
+
+newmtl bg_108
+Kd 0.375 0.359375 0.34375
+map_Kd textures/rock.png
+
+newmtl bg_109
+Kd 0.375 0.34375 0.328125
+map_Kd textures/rock.png
+
+newmtl bg_110
+Kd 0.421875 0.390625 0.375
+map_Kd textures/rock.png
+
+newmtl bg_111
+Kd 0.40625 0.390625 0.375
+map_Kd textures/rock.png
+
+newmtl bg_112
+Kd 0.359375 0.34375 0.328125
+map_Kd textures/rock.png
+
+newmtl bg_113
+Kd 0.359375 0.359375 0.328125
+map_Kd textures/rock.png
+
+newmtl bg_114
+Kd 0.375 0.375 0.34375
+map_Kd textures/rock.png
+
+newmtl bg_115
+Kd 0.34375 0.328125 0.3125
+map_Kd textures/rock.png
+
+newmtl bg_116
+Kd 0.34375 0.34375 0.328125
+map_Kd textures/rock.png
+
+newmtl bg_117
+Kd 0.34375 0.328125 0.328125
+map_Kd textures/rock.png
+
+newmtl bg_118
+Kd 0.359375 0.359375 0.34375
+map_Kd textures/rock.png
+
+newmtl bg_119
+Kd 0.359375 0.34375 0.34375
+map_Kd textures/rock.png
+
+newmtl bg_120
+Kd 0.328125 0.328125 0.3125
+map_Kd textures/rock.png
+
+newmtl bg_121
+Kd 0.375 0.375 0.359375
+map_Kd textures/rock.png
+
+newmtl bg_122
+Kd 0.375 0.359375 0.359375
+map_Kd textures/rock.png
+
+newmtl bg_123
+Kd 0.328125 0.3125 0.3125
+map_Kd textures/rock.png
+
+newmtl bg_124
+Kd 0.3125 0.3125 0.296875
+map_Kd textures/rock.png
+
+newmtl bg_125
+Kd 0.328125 0.328125 0.328125
+map_Kd textures/rock.png
+
+newmtl bg_126
+Kd 0.3125 0.3125 0.3125
+map_Kd textures/rock.png
+
+newmtl bg_127
+Kd 0.34375 0.34375 0.34375
+map_Kd textures/rock.png
+
+newmtl bg_128
+Kd 0.3125 0.296875 0.296875
+map_Kd textures/rock.png
+
+newmtl bg_129
+Kd 0.296875 0.296875 0.296875
+map_Kd textures/rock.png
+
+newmtl bg_130
+Kd 0.328125 0.3125 0.328125
+map_Kd textures/rock.png
+
+newmtl bg_131
+Kd 0.34375 0.328125 0.34375
+map_Kd textures/rock.png
+
+newmtl bg_132
+Kd 0.3125 0.296875 0.3125
+map_Kd textures/rock.png
+
+newmtl bg_133
+Kd 0.296875 0.296875 0.3125
+map_Kd textures/rock.png
+
+newmtl bg_134
+Kd 0.296875 0.28125 0.296875
+map_Kd textures/rock.png
+
+newmtl bg_135
+Kd 0.28125 0.28125 0.296875
+map_Kd textures/rock.png
+
+newmtl bg_136
+Kd 0.3125 0.3125 0.328125
+map_Kd textures/rock.png
+
+newmtl bg_137
+Kd 0.28125 0.28125 0.28125
+map_Kd textures/rock.png
+
+newmtl bg_138
+Kd 0.265625 0.265625 0.28125
+map_Kd textures/rock.png
+
+newmtl bg_139
+Kd 0.28125 0.265625 0.28125
+map_Kd textures/rock.png
+
+newmtl bg_140
+Kd 0.28125 0.28125 0.3125
+map_Kd textures/rock.png
+
+newmtl bg_141
+Kd 0.28125 0.296875 0.3125
+map_Kd textures/rock.png
+
+newmtl bg_142
+Kd 0.296875 0.296875 0.328125
+map_Kd textures/rock.png
+
+newmtl bg_143
+Kd 0.265625 0.28125 0.296875
+map_Kd textures/rock.png
+
+newmtl bg_144
+Kd 0.25 0.25 0.265625
+map_Kd textures/rock.png
+
+newmtl bg_145
+Kd 0.25 0.265625 0.28125
+map_Kd textures/rock.png
+
+newmtl bg_146
+Kd 0.25 0.25 0.28125
+map_Kd textures/rock.png
+
+newmtl bg_147
+Kd 0.265625 0.265625 0.296875
+map_Kd textures/rock.png
+
+newmtl bg_148
+Kd 0.234375 0.25 0.265625
+map_Kd textures/rock.png
+
+newmtl bg_149
+Kd 0.234375 0.234375 0.265625
+map_Kd textures/rock.png
+
+newmtl bg_150
+Kd 0.607843 0.682353 0.717647
+
+newmtl bg_151
+Kd 0.517647 0.619608 0.713726
+
+newmtl bg_152
+Kd 0.168627 0.192157 0.2
+
+newmtl bg_153
+Kd 1 0.815686 0.513726
+
+newmtl bg_154
+Kd 0.721569 0.698039 0.607843
+
+newmtl bg_155
+Kd 0.207843 0.298039 0.341176
+
+newmtl bg_156
+Kd 0.882353 0.866667 0.768627
+
+newmtl bg_157
+Kd 0.180392 0.266667 0.309804
+
+newmtl bg_158
+Kd 0.180392 0.278431 0.368627
+
+newmtl bg_159
+Kd 0.992157 0.85098 0.576471
+
+newmtl bg_160
+Kd 0.239216 0.388235 0.352941
+
+newmtl bg_161
+Kd 1 1 1
+map_Kd textures/archive.png
+
+newmtl bg_162
+Kd 0.541176 0.705882 0.745098
+d 0.42
+map_Kd textures/clear.png
+
+newmtl bg_163
+Kd 0.321569 0.447059 0.494118
+d 0.42
+map_Kd textures/glass.png
+
+newmtl bg_164
+Kd 0.305882 0.443137 0.498039
+d 0.42
+map_Kd textures/glass.png
+
+newmtl bg_165
+Kd 0.5625 0.734375 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_166
+Kd 0.776471 0.792157 0.768627
+map_Kd textures/paving.png
+
+newmtl bg_167
+Kd 0.843137 0.776471 0.682353
+map_Kd textures/paving.png
+
+newmtl bg_168
+Kd 0.337255 0.407843 0.454902
+map_Kd textures/plaster.png
+
+newmtl bg_169
+Kd 0.909804 0.882353 0.760784
+map_Kd textures/plaster.png
+
+newmtl bg_170
+Kd 0.6 0.407843 0.309804
+map_Kd textures/plaster.png
+
+newmtl bg_171
+Kd 0.933333 0.901961 0.811765
+map_Kd textures/plaster.png
+
+newmtl bg_172
+Kd 0.647059 0.666667 0.643137
+map_Kd textures/plaster.png
+
+newmtl bg_173
+Kd 1 1 1
+map_Kd textures/print0.png
+
+newmtl bg_174
+Kd 1 1 1
+map_Kd textures/print1.png
+
+newmtl bg_175
+Kd 1 1 1
+map_Kd textures/print2.png
+
+newmtl bg_176
+Kd 1 1 1
+map_Kd textures/venue0.png
+
+newmtl bg_177
+Kd 0.4 0.317647 0.219608
+map_Kd textures/wood.png
+
+newmtl bg_178
+Kd 0.592157 0.368627 0.227451
+map_Kd textures/wood.png
+
+newmtl bg_179
+Kd 0.407843 0.360784 0.282353
+map_Kd textures/wood.png
+
+newmtl bg_180
+Kd 0.580392 0.435294 0.313726
+map_Kd textures/wood.png
+
+newmtl bg_181
+Kd 0.484375 0.578125 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_182
+Kd 0.484375 0.59375 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_183
+Kd 0.484375 0.59375 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_184
+Kd 0.5 0.59375 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_185
+Kd 0.46875 0.5625 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_186
+Kd 0.46875 0.546875 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_187
+Kd 0.453125 0.546875 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_188
+Kd 0.46875 0.5625 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_189
+Kd 0.46875 0.578125 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_190
+Kd 0.4375 0.53125 0.3125
+map_Kd textures/grass.png
+
+newmtl bg_191
+Kd 0.453125 0.53125 0.3125
+map_Kd textures/grass.png
+
+newmtl bg_192
+Kd 0.453125 0.53125 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_193
+Kd 0.421875 0.5 0.296875
+map_Kd textures/grass.png
+
+newmtl bg_194
+Kd 0.421875 0.515625 0.3125
+map_Kd textures/grass.png
+
+newmtl bg_195
+Kd 0.4375 0.515625 0.3125
+map_Kd textures/grass.png
+
+newmtl bg_196
+Kd 0.4375 0.484375 0.34375
+map_Kd textures/rock.png
+
+newmtl bg_197
+Kd 0.46875 0.484375 0.390625
+map_Kd textures/rock.png
+
+newmtl bg_198
+Kd 0.515625 0.46875 0.421875
+map_Kd textures/rock.png
+
+newmtl bg_199
+Kd 0.453125 0.453125 0.390625
+map_Kd textures/rock.png
+
+newmtl bg_200
+Kd 0.328125 0.3125 0.296875
+map_Kd textures/rock.png
+
+newmtl bg_201
+Kd 0.328125 0.328125 0.34375
+map_Kd textures/rock.png
+
+newmtl bg_202
+Kd 0.265625 0.265625 0.265625
+map_Kd textures/rock.png
+
+newmtl bg_203
+Kd 0.568627 0.607843 0.619608
+
+newmtl bg_204
+Kd 0.152941 0.192157 0.219608
+
+newmtl bg_205
+Kd 1 0.890196 0.686275
+
+newmtl bg_206
+Kd 0.145098 0.388235 0.298039
+
+newmtl bg_207
+Kd 0.262745 0.529412 0.584314
+
+newmtl bg_208
+Kd 0.690196 0.698039 0.678431
+
+newmtl bg_209
+Kd 0.117647 0.133333 0.137255
+
+newmtl bg_210
+Kd 0.67451 0.709804 0.713726
+
+newmtl bg_211
+Kd 0.913725 0.905882 0.866667
+
+newmtl bg_212
+Kd 0.901961 0.886275 0.827451
+
+newmtl bg_213
+Kd 0.764706 0.580392 0.317647
+
+newmtl bg_214
+Kd 0.682353 0.301961 0.180392
+
+newmtl bg_215
+Kd 0.890196 0.639216 0.247059
+
+newmtl bg_216
+Kd 1 1 1
+map_Kd textures/acquire.png
+
+newmtl bg_217
+Kd 0.392157 0.458824 0.490196
+map_Kd textures/asphalt.png
+
+newmtl bg_218
+Kd 0.52549 0.682353 0.74902
+d 0.42
+map_Kd textures/clear.png
+
+newmtl bg_219
+Kd 1 1 1
+map_Kd textures/desk.png
+
+newmtl bg_220
+Kd 1 1 1
+map_Kd textures/entryinfo.png
+
+newmtl bg_221
+Kd 0.294118 0.45098 0.521569
+d 0.42
+map_Kd textures/glass.png
+
+newmtl bg_222
+Kd 1 1 1
+map_Kd textures/library.png
+
+newmtl bg_223
+Kd 1 1 1
+map_Kd textures/literature.png
+
+newmtl bg_224
+Kd 0.772549 0.780392 0.764706
+map_Kd textures/paving.png
+
+newmtl bg_225
+Kd 0.294118 0.309804 0.301961
+map_Kd textures/paving.png
+
+newmtl bg_226
+Kd 0.713726 0.741176 0.729412
+map_Kd textures/paving.png
+
+newmtl bg_227
+Kd 0.905882 0.909804 0.878431
+map_Kd textures/plaster.png
+
+newmtl bg_228
+Kd 0.972549 0.964706 0.921569
+map_Kd textures/plaster.png
+
+newmtl bg_229
+Kd 0.886275 0.866667 0.811765
+map_Kd textures/plaster.png
+
+newmtl bg_230
+Kd 1 1 1
+map_Kd textures/purchase.png
+
+newmtl bg_231
+Kd 1 1 1
+map_Kd textures/reading.png
+
+newmtl bg_232
+Kd 0.546875 0.5625 0.5
+map_Kd textures/rock.png
+
+newmtl bg_233
+Kd 0.5625 0.578125 0.515625
+map_Kd textures/rock.png
+
+newmtl bg_234
+Kd 0.578125 0.578125 0.53125
+map_Kd textures/rock.png
+
+newmtl bg_235
+Kd 0.59375 0.59375 0.53125
+map_Kd textures/rock.png
+
+newmtl bg_236
+Kd 0.59375 0.59375 0.546875
+map_Kd textures/rock.png
+
+newmtl bg_237
+Kd 0.609375 0.609375 0.5625
+map_Kd textures/rock.png
+
+newmtl bg_238
+Kd 0.625 0.609375 0.578125
+map_Kd textures/rock.png
+
+newmtl bg_239
+Kd 0.640625 0.625 0.578125
+map_Kd textures/rock.png
+
+newmtl bg_240
+Kd 0.640625 0.625 0.59375
+map_Kd textures/rock.png
+
+newmtl bg_241
+Kd 0.65625 0.640625 0.609375
+map_Kd textures/rock.png
+
+newmtl bg_242
+Kd 0.40625 0.453125 0.484375
+map_Kd textures/rock.png
+
+newmtl bg_243
+Kd 1 1 1
+map_Kd textures/south.png
+
+newmtl bg_244
+Kd 1 1 1
+map_Kd textures/study.png
+
+newmtl bg_245
+Kd 1 1 1
+map_Kd textures/venue1.png
+
+newmtl bg_246
+Kd 0.243137 0.376471 0.388235
+map_Kd textures/water.png
+
+newmtl bg_247
+Kd 0.498039 0.286275 0.156863
+map_Kd textures/wood.png
+
+newmtl bg_248
+Kd 0.8 0.607843 0.396078
+map_Kd textures/wood.png
+
+newmtl bg_249
+Kd 0.32549 0.176471 0.105882
+map_Kd textures/wood.png
+
+newmtl bg_250
+Kd 1 1 1
+map_Kd textures/work.png
+
+newmtl bg_251
+Kd 0.671875 0.609375 0.421875
+map_Kd textures/grass.png
+
+newmtl bg_252
+Kd 0.65625 0.609375 0.421875
+map_Kd textures/grass.png
+
+newmtl bg_253
+Kd 0.65625 0.609375 0.40625
+map_Kd textures/grass.png
+
+newmtl bg_254
+Kd 0.65625 0.59375 0.40625
+map_Kd textures/grass.png
+
+newmtl bg_255
+Kd 0.640625 0.59375 0.40625
+map_Kd textures/grass.png
+
+newmtl bg_256
+Kd 0.609375 0.59375 0.390625
+map_Kd textures/grass.png
+
+newmtl bg_257
+Kd 0.625 0.59375 0.40625
+map_Kd textures/grass.png
+
+newmtl bg_258
+Kd 0.59375 0.59375 0.390625
+map_Kd textures/grass.png
+
+newmtl bg_259
+Kd 0.609375 0.59375 0.40625
+map_Kd textures/grass.png
+
+newmtl bg_260
+Kd 0.640625 0.609375 0.40625
+map_Kd textures/grass.png
+
+newmtl bg_261
+Kd 0.59375 0.578125 0.390625
+map_Kd textures/grass.png
+
+newmtl bg_262
+Kd 0.578125 0.578125 0.390625
+map_Kd textures/grass.png
+
+newmtl bg_263
+Kd 0.5625 0.578125 0.375
+map_Kd textures/grass.png
+
+newmtl bg_264
+Kd 0.546875 0.578125 0.375
+map_Kd textures/grass.png
+
+newmtl bg_265
+Kd 0.5625 0.59375 0.375
+map_Kd textures/grass.png
+
+newmtl bg_266
+Kd 0.5625 0.59375 0.390625
+map_Kd textures/grass.png
+
+newmtl bg_267
+Kd 0.546875 0.59375 0.375
+map_Kd textures/grass.png
+
+newmtl bg_268
+Kd 0.578125 0.59375 0.390625
+map_Kd textures/grass.png
+
+newmtl bg_269
+Kd 0.625 0.59375 0.390625
+map_Kd textures/grass.png
+
+newmtl bg_270
+Kd 0.578125 0.578125 0.375
+map_Kd textures/grass.png
+
+newmtl bg_271
+Kd 0.609375 0.578125 0.390625
+map_Kd textures/grass.png
+
+newmtl bg_272
+Kd 0.53125 0.578125 0.375
+map_Kd textures/grass.png
+
+newmtl bg_273
+Kd 0.515625 0.578125 0.375
+map_Kd textures/grass.png
+
+newmtl bg_274
+Kd 0.53125 0.59375 0.375
+map_Kd textures/grass.png
+
+newmtl bg_275
+Kd 0.5625 0.578125 0.390625
+map_Kd textures/grass.png
+
+newmtl bg_276
+Kd 0.53125 0.5625 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_277
+Kd 0.515625 0.5625 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_278
+Kd 0.546875 0.5625 0.375
+map_Kd textures/grass.png
+
+newmtl bg_279
+Kd 0.546875 0.5625 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_280
+Kd 0.515625 0.578125 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_281
+Kd 0.515625 0.59375 0.375
+map_Kd textures/grass.png
+
+newmtl bg_282
+Kd 0.5 0.546875 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_283
+Kd 0.5 0.546875 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_284
+Kd 0.515625 0.546875 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_285
+Kd 0.5 0.578125 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_286
+Kd 0.5 0.578125 0.375
+map_Kd textures/grass.png
+
+newmtl bg_287
+Kd 0.5 0.59375 0.375
+map_Kd textures/grass.png
+
+newmtl bg_288
+Kd 0.5 0.5625 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_289
+Kd 0.484375 0.546875 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_290
+Kd 0.46875 0.546875 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_291
+Kd 0.5625 0.5625 0.375
+map_Kd textures/grass.png
+
+newmtl bg_292
+Kd 0.484375 0.578125 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_293
+Kd 0.46875 0.578125 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_294
+Kd 0.46875 0.59375 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_295
+Kd 0.484375 0.5625 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_296
+Kd 0.484375 0.5625 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_297
+Kd 0.453125 0.546875 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_298
+Kd 0.53125 0.546875 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_299
+Kd 0.453125 0.578125 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_300
+Kd 0.453125 0.59375 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_301
+Kd 0.4375 0.578125 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_302
+Kd 0.453125 0.578125 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_303
+Kd 0.453125 0.5625 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_304
+Kd 0.4375 0.546875 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_305
+Kd 0.421875 0.546875 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_306
+Kd 0.46875 0.5625 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_307
+Kd 0.4375 0.5625 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_308
+Kd 0.4375 0.578125 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_309
+Kd 0.421875 0.578125 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_310
+Kd 0.40625 0.578125 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_311
+Kd 0.421875 0.5625 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_312
+Kd 0.4375 0.546875 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_313
+Kd 0.40625 0.546875 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_314
+Kd 0.53125 0.5625 0.375
+map_Kd textures/grass.png
+
+newmtl bg_315
+Kd 0.40625 0.5625 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_316
+Kd 0.390625 0.578125 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_317
+Kd 0.390625 0.578125 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_318
+Kd 0.390625 0.5625 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_319
+Kd 0.40625 0.5625 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_320
+Kd 0.421875 0.546875 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_321
+Kd 0.46875 0.53125 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_322
+Kd 0.453125 0.53125 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_323
+Kd 0.390625 0.546875 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_324
+Kd 0.375 0.5625 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_325
+Kd 0.375 0.546875 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_326
+Kd 0.390625 0.53125 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_327
+Kd 0.4375 0.53125 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_328
+Kd 0.421875 0.53125 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_329
+Kd 0.484375 0.546875 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_330
+Kd 0.375 0.546875 0.3125
+map_Kd textures/grass.png
+
+newmtl bg_331
+Kd 0.359375 0.546875 0.3125
+map_Kd textures/grass.png
+
+newmtl bg_332
+Kd 0.359375 0.53125 0.3125
+map_Kd textures/grass.png
+
+newmtl bg_333
+Kd 0.375 0.53125 0.3125
+map_Kd textures/grass.png
+
+newmtl bg_334
+Kd 0.390625 0.53125 0.3125
+map_Kd textures/grass.png
+
+newmtl bg_335
+Kd 0.40625 0.53125 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_336
+Kd 0.359375 0.546875 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_337
+Kd 0.625 0.609375 0.40625
+map_Kd textures/grass.png
+
+newmtl bg_338
+Kd 0.375 0.515625 0.3125
+map_Kd textures/grass.png
+
+newmtl bg_339
+Kd 0.359375 0.515625 0.3125
+map_Kd textures/grass.png
+
+newmtl bg_340
+Kd 0.359375 0.515625 0.296875
+map_Kd textures/grass.png
+
+newmtl bg_341
+Kd 0.34375 0.515625 0.296875
+map_Kd textures/grass.png
+
+newmtl bg_342
+Kd 0.34375 0.53125 0.3125
+map_Kd textures/grass.png
+
+newmtl bg_343
+Kd 0.34375 0.515625 0.3125
+map_Kd textures/grass.png
+
+newmtl bg_344
+Kd 0.546875 0.59375 0.390625
+map_Kd textures/grass.png
+
+newmtl bg_345
+Kd 0.34375 0.5 0.296875
+map_Kd textures/grass.png
+
+newmtl bg_346
+Kd 0.328125 0.5 0.296875
+map_Kd textures/grass.png
+
+newmtl bg_347
+Kd 0.390625 0.515625 0.3125
+map_Kd textures/grass.png
+
+newmtl bg_348
+Kd 0.328125 0.484375 0.28125
+map_Kd textures/grass.png
+
+newmtl bg_349
+Kd 0.328125 0.5 0.28125
+map_Kd textures/grass.png
+
+newmtl bg_350
+Kd 0.421875 0.5625 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_351
+Kd 0.375 0.578125 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_352
+Kd 0.40625 0.53125 0.3125
+map_Kd textures/grass.png
+
+newmtl bg_353
+Kd 0.359375 0.5 0.296875
+map_Kd textures/grass.png
+
+newmtl bg_354
+Kd 0.53125 0.578125 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_355
+Kd 0.421875 0.515625 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_356
+Kd 0.40625 0.515625 0.3125
+map_Kd textures/grass.png
+
+newmtl bg_357
+Kd 0.4375 0.515625 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_358
+Kd 0.34375 0.484375 0.296875
+map_Kd textures/grass.png
+
+newmtl bg_359
+Kd 0.375 0.515625 0.296875
+map_Kd textures/grass.png
+
+newmtl bg_360
+Kd 0.375 0.5 0.296875
+map_Kd textures/grass.png
+
+newmtl bg_361
+Kd 0.34375 0.484375 0.28125
+map_Kd textures/grass.png
+
+newmtl bg_362
+Kd 0.390625 0.5 0.3125
+map_Kd textures/grass.png
+
+newmtl bg_363
+Kd 0.375 0.5 0.3125
+map_Kd textures/grass.png
+
+newmtl bg_364
+Kd 0.390625 0.5625 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_365
+Kd 0.390625 0.546875 0.3125
+map_Kd textures/grass.png
+
+newmtl bg_366
+Kd 0.359375 0.421875 0.296875
+map_Kd textures/rock.png
+
+newmtl bg_367
+Kd 0.390625 0.421875 0.328125
+map_Kd textures/rock.png
+
+newmtl bg_368
+Kd 0.453125 0.421875 0.359375
+map_Kd textures/rock.png
+
+newmtl bg_369
+Kd 0.4375 0.4375 0.375
+map_Kd textures/rock.png
+
+newmtl bg_370
+Kd 0.359375 0.359375 0.359375
+map_Kd textures/rock.png
+
+newmtl bg_371
+Kd 0.28125 0.296875 0.296875
+map_Kd textures/rock.png
+
+newmtl bg_372
+Kd 1 1 1
+map_Kd textures/ancient.png
+
+newmtl bg_373
+Kd 0.811765 0.819608 0.772549
+map_Kd textures/paving.png
+
+newmtl bg_374
+Kd 0.484375 0.4375 0.34375
+map_Kd textures/rock.png
+
+newmtl bg_375
+Kd 0.5 0.4375 0.359375
+map_Kd textures/rock.png
+
+newmtl bg_376
+Kd 0.484375 0.4375 0.359375
+map_Kd textures/rock.png
+
+newmtl bg_377
+Kd 0.5 0.453125 0.359375
+map_Kd textures/rock.png
+
+newmtl bg_378
+Kd 0.515625 0.453125 0.375
+map_Kd textures/rock.png
+
+newmtl bg_379
+Kd 0.515625 0.46875 0.375
+map_Kd textures/rock.png
+
+newmtl bg_380
+Kd 0.53125 0.46875 0.375
+map_Kd textures/rock.png
+
+newmtl bg_381
+Kd 0.53125 0.46875 0.390625
+map_Kd textures/rock.png
+
+newmtl bg_382
+Kd 0.546875 0.484375 0.390625
+map_Kd textures/rock.png
+
+newmtl bg_383
+Kd 0.53125 0.484375 0.390625
+map_Kd textures/rock.png
+
+newmtl bg_384
+Kd 0.546875 0.5 0.40625
+map_Kd textures/rock.png
+
+newmtl bg_385
+Kd 0.5625 0.5 0.40625
+map_Kd textures/rock.png
+
+newmtl bg_386
+Kd 0.5625 0.515625 0.40625
+map_Kd textures/rock.png
+
+newmtl bg_387
+Kd 0.578125 0.515625 0.421875
+map_Kd textures/rock.png
+
+newmtl bg_388
+Kd 1 1 1
+map_Kd textures/venue2.png
+
+newmtl bg_389
+Kd 1 1 1
+map_Kd textures/water.png
+
+newmtl bg_390
+Kd 0.53125 0.59375 0.390625
+map_Kd textures/grass.png
+
+newmtl bg_391
+Kd 0.546875 0.609375 0.390625
+map_Kd textures/grass.png
+
+newmtl bg_392
+Kd 0.53125 0.609375 0.390625
+map_Kd textures/grass.png
+
+newmtl bg_393
+Kd 0.484375 0.53125 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_394
+Kd 0.46875 0.515625 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_395
+Kd 0.46875 0.515625 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_396
+Kd 0.453125 0.515625 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_397
+Kd 0.546875 0.625 0.390625
+map_Kd textures/grass.png
+
+newmtl bg_398
+Kd 0.546875 0.625 0.40625
+map_Kd textures/grass.png
+
+newmtl bg_399
+Kd 0.46875 0.484375 0.375
+map_Kd textures/rock.png
+
+newmtl bg_400
+Kd 0.4375 0.5 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_401
+Kd 0.4375 0.515625 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_402
+Kd 0.453125 0.515625 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_403
+Kd 0.453125 0.515625 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_404
+Kd 0.453125 0.53125 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_405
+Kd 0.46875 0.53125 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_406
+Kd 0.46875 0.546875 0.375
+map_Kd textures/grass.png
+
+newmtl bg_407
+Kd 0.46875 0.546875 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_408
+Kd 0.484375 0.546875 0.375
+map_Kd textures/grass.png
+
+newmtl bg_409
+Kd 0.484375 0.5625 0.375
+map_Kd textures/grass.png
+
+newmtl bg_410
+Kd 0.484375 0.5625 0.390625
+map_Kd textures/grass.png
+
+newmtl bg_411
+Kd 0.5 0.578125 0.390625
+map_Kd textures/grass.png
+
+newmtl bg_412
+Kd 0.5 0.5625 0.390625
+map_Kd textures/grass.png
+
+newmtl bg_413
+Kd 0.515625 0.59375 0.40625
+map_Kd textures/grass.png
+
+newmtl bg_414
+Kd 0.515625 0.609375 0.40625
+map_Kd textures/grass.png
+
+newmtl bg_415
+Kd 0.53125 0.609375 0.40625
+map_Kd textures/grass.png
+
+newmtl bg_416
+Kd 0.421875 0.484375 0.34375
+map_Kd textures/rock.png
+
+newmtl bg_417
+Kd 0.180392 0.243137 0.262745
+
+newmtl bg_418
+Kd 0.682353 0.466667 0.223529
+
+newmtl bg_419
+Kd 1 0.768627 0.443137
+
+newmtl bg_420
+Kd 1 0.752941 0.384314
+
+newmtl bg_421
+Kd 0.160784 0.145098 0.141176
+
+newmtl bg_422
+Kd 1 1 1
+map_Kd textures/culture.png
+
+newmtl bg_423
+Kd 1 1 1
+map_Kd textures/dial.png
+
+newmtl bg_424
+Kd 0.337255 0.615686 0.65098
+d 0.42
+map_Kd textures/glass.png
+
+newmtl bg_425
+Kd 0.34375 0.421875 0.203125
+map_Kd textures/grass.png
+
+newmtl bg_426
+Kd 1 1 1
+map_Kd textures/motto.png
+
+newmtl bg_427
+Kd 0.823529 0.733333 0.576471
+map_Kd textures/paving.png
+
+newmtl bg_428
+Kd 0.6 0.603922 0.552941
+map_Kd textures/paving.png
+
+newmtl bg_429
+Kd 0.439216 0.501961 0.482353
+map_Kd textures/paving.png
+
+newmtl bg_430
+Kd 0.741176 0.741176 0.713726
+map_Kd textures/paving.png
+
+newmtl bg_431
+Kd 0.545098 0.556863 0.537255
+map_Kd textures/paving.png
+
+newmtl bg_432
+Kd 0.505882 0.254902 0.207843
+map_Kd textures/paving.png
+
+newmtl bg_433
+Kd 0.909804 0.905882 0.870588
+map_Kd textures/plaster.png
+
+newmtl bg_434
+Kd 0.972549 0.964706 0.901961
+map_Kd textures/plaster.png
+
+newmtl bg_435
+Kd 0.937255 0.901961 0.811765
+map_Kd textures/plaster.png
+
+newmtl bg_436
+Kd 0.905882 0.898039 0.854902
+map_Kd textures/plaster.png
+
+newmtl bg_437
+Kd 0.956863 0.901961 0.784314
+map_Kd textures/plaster.png
+
+newmtl bg_438
+Kd 0.929412 0.87451 0.756863
+map_Kd textures/plaster.png
+
+newmtl bg_439
+Kd 0.937255 0.882353 0.764706
+map_Kd textures/plaster.png
+
+newmtl bg_440
+Kd 0.941176 0.886275 0.768627
+map_Kd textures/plaster.png
+
+newmtl bg_441
+Kd 0.94902 0.894118 0.776471
+map_Kd textures/plaster.png
+
+newmtl bg_442
+Kd 0.917647 0.862745 0.745098
+map_Kd textures/plaster.png
+
+newmtl bg_443
+Kd 0.92549 0.870588 0.752941
+map_Kd textures/plaster.png
+
+newmtl bg_444
+Kd 0.933333 0.878431 0.760784
+map_Kd textures/plaster.png
+
+newmtl bg_445
+Kd 0.945098 0.890196 0.772549
+map_Kd textures/plaster.png
+
+newmtl bg_446
+Kd 0.952941 0.898039 0.780392
+map_Kd textures/plaster.png
+
+newmtl bg_447
+Kd 0.921569 0.866667 0.74902
+map_Kd textures/plaster.png
+
+newmtl bg_448
+Kd 0.960784 0.905882 0.788235
+map_Kd textures/plaster.png
+
+newmtl bg_449
+Kd 0.796875 0.765625 0.71875
+map_Kd textures/rock.png
+
+newmtl bg_450
+Kd 0.78125 0.734375 0.6875
+map_Kd textures/rock.png
+
+newmtl bg_451
+Kd 0.78125 0.75 0.703125
+map_Kd textures/rock.png
+
+newmtl bg_452
+Kd 0.796875 0.765625 0.703125
+map_Kd textures/rock.png
+
+newmtl bg_453
+Kd 0.765625 0.734375 0.671875
+map_Kd textures/rock.png
+
+newmtl bg_454
+Kd 0.765625 0.734375 0.6875
+map_Kd textures/rock.png
+
+newmtl bg_455
+Kd 0.78125 0.75 0.6875
+map_Kd textures/rock.png
+
+newmtl bg_456
+Kd 0.796875 0.75 0.703125
+map_Kd textures/rock.png
+
+newmtl bg_457
+Kd 0.8125 0.765625 0.71875
+map_Kd textures/rock.png
+
+newmtl bg_458
+Kd 0.576471 0.545098 0.454902
+map_Kd textures/rubble.png
+
+newmtl bg_459
+Kd 1 1 1
+map_Kd textures/stage.png
+
+newmtl bg_460
+Kd 1 1 1
+map_Kd textures/venue4.png
+
+newmtl bg_461
+Kd 0.301961 0.415686 0.321569
+map_Kd textures/water.png
+
+newmtl bg_462
+Kd 0.341176 0.262745 0.207843
+map_Kd textures/wood.png
+
+newmtl bg_463
+Kd 0.4 0.298039 0.188235
+map_Kd textures/wood.png
+
+newmtl bg_464
+Kd 0.453125 0.578125 0.390625
+map_Kd textures/grass.png
+
+newmtl bg_465
+Kd 0.46875 0.578125 0.390625
+map_Kd textures/grass.png
+
+newmtl bg_466
+Kd 0.453125 0.5625 0.375
+map_Kd textures/grass.png
+
+newmtl bg_467
+Kd 0.4375 0.5625 0.375
+map_Kd textures/grass.png
+
+newmtl bg_468
+Kd 0.453125 0.5625 0.390625
+map_Kd textures/grass.png
+
+newmtl bg_469
+Kd 0.46875 0.59375 0.390625
+map_Kd textures/grass.png
+
+newmtl bg_470
+Kd 0.46875 0.59375 0.40625
+map_Kd textures/grass.png
+
+newmtl bg_471
+Kd 0.4375 0.546875 0.375
+map_Kd textures/grass.png
+
+newmtl bg_472
+Kd 0.421875 0.53125 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_473
+Kd 0.421875 0.546875 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_474
+Kd 0.4375 0.546875 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_475
+Kd 0.40625 0.515625 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_476
+Kd 0.40625 0.515625 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_477
+Kd 0.421875 0.515625 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_478
+Kd 0.40625 0.5 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_479
+Kd 0.390625 0.5 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_480
+Kd 0.390625 0.5 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_481
+Kd 0.390625 0.484375 0.328125
+map_Kd textures/grass.png
+
+newmtl bg_482
+Kd 0.375 0.390625 0.296875
+map_Kd textures/rock.png
+
+newmtl bg_483
+Kd 0.458824 0.494118 0.501961
+
+newmtl bg_484
+Kd 0.243137 0.298039 0.290196
+
+newmtl bg_485
+Kd 0.745098 0.686275 0.560784
+
+newmtl bg_486
+Kd 1 0.878431 0.658824
+
+newmtl bg_487
+Kd 0.329412 0.392157 0.392157
+
+newmtl bg_488
+Kd 0.788235 0.760784 0.65098
+
+newmtl bg_489
+Kd 0.368627 0.34902 0.298039
+
+newmtl bg_490
+Kd 0.262745 0.278431 0.266667
+
+newmtl bg_491
+Kd 0.858824 0.631373 0.32549
+
+newmtl bg_492
+Kd 0.611765 0.733333 0.705882
+d 0.42
+map_Kd textures/clear.png
+
+newmtl bg_493
+Kd 0.568627 0.772549 0.827451
+d 0.42
+map_Kd textures/clear.png
+
+newmtl bg_494
+Kd 0.466667 0.639216 0.682353
+d 0.42
+map_Kd textures/glass.png
+
+newmtl bg_495
+Kd 0.705882 0.67451 0.478431
+d 0.42
+map_Kd textures/glass.png
+
+newmtl bg_496
+Kd 1 1 1
+map_Kd textures/hall1.png
+
+newmtl bg_497
+Kd 1 1 1
+map_Kd textures/hall2.png
+
+newmtl bg_498
+Kd 1 1 1
+map_Kd textures/hall3.png
+
+newmtl bg_499
+Kd 1 1 1
+map_Kd textures/lecture0.png
+
+newmtl bg_500
+Kd 1 1 1
+map_Kd textures/lecture1.png
+
+newmtl bg_501
+Kd 1 1 1
+map_Kd textures/lecture2.png
+
+newmtl bg_502
+Kd 0.756863 0.737255 0.666667
+map_Kd textures/paving.png
+
+newmtl bg_503
+Kd 0.45098 0.454902 0.419608
+map_Kd textures/paving.png
+
+newmtl bg_504
+Kd 0.384314 0.321569 0.294118
+map_Kd textures/paving.png
+
+newmtl bg_505
+Kd 0.47451 0.521569 0.501961
+map_Kd textures/plaster.png
+
+newmtl bg_506
+Kd 0.913725 0.905882 0.85098
+map_Kd textures/plaster.png
+
+newmtl bg_507
+Kd 0.576471 0.615686 0.454902
+map_Kd textures/plaster.png
+
+newmtl bg_508
+Kd 0.780392 0.756863 0.678431
+map_Kd textures/plaster.png
+
+newmtl bg_509
+Kd 0.792157 0.768627 0.690196
+map_Kd textures/plaster.png
+
+newmtl bg_510
+Kd 0.788235 0.764706 0.686275
+map_Kd textures/plaster.png
+
+newmtl bg_511
+Kd 0.803922 0.776471 0.701961
+map_Kd textures/plaster.png
+
+newmtl bg_512
+Kd 0.8 0.772549 0.698039
+map_Kd textures/plaster.png
+
+newmtl bg_513
+Kd 0.815686 0.788235 0.709804
+map_Kd textures/plaster.png
+
+newmtl bg_514
+Kd 0.811765 0.784314 0.705882
+map_Kd textures/plaster.png
+
+newmtl bg_515
+Kd 0.827451 0.8 0.721569
+map_Kd textures/plaster.png
+
+newmtl bg_516
+Kd 0.823529 0.796078 0.717647
+map_Kd textures/plaster.png
+
+newmtl bg_517
+Kd 0.839216 0.811765 0.729412
+map_Kd textures/plaster.png
+
+newmtl bg_518
+Kd 0.835294 0.807843 0.72549
+map_Kd textures/plaster.png
+
+newmtl bg_519
+Kd 0.85098 0.823529 0.741176
+map_Kd textures/plaster.png
+
+newmtl bg_520
+Kd 0.847059 0.819608 0.737255
+map_Kd textures/plaster.png
+
+newmtl bg_521
+Kd 0.862745 0.831373 0.74902
+map_Kd textures/plaster.png
+
+newmtl bg_522
+Kd 0.858824 0.827451 0.745098
+map_Kd textures/plaster.png
+
+newmtl bg_523
+Kd 0.87451 0.843137 0.760784
+map_Kd textures/plaster.png
+
+newmtl bg_524
+Kd 0.870588 0.839216 0.756863
+map_Kd textures/plaster.png
+
+newmtl bg_525
+Kd 0.882353 0.854902 0.768627
+map_Kd textures/plaster.png
+
+newmtl bg_526
+Kd 0.882353 0.85098 0.764706
+map_Kd textures/plaster.png
+
+newmtl bg_527
+Kd 0.894118 0.866667 0.780392
+map_Kd textures/plaster.png
+
+newmtl bg_528
+Kd 0.890196 0.862745 0.776471
+map_Kd textures/plaster.png
+
+newmtl bg_529
+Kd 0.905882 0.87451 0.788235
+map_Kd textures/plaster.png
+
+newmtl bg_530
+Kd 0.901961 0.87451 0.784314
+map_Kd textures/plaster.png
+
+newmtl bg_531
+Kd 0.917647 0.886275 0.8
+map_Kd textures/plaster.png
+
+newmtl bg_532
+Kd 0.913725 0.882353 0.796078
+map_Kd textures/plaster.png
+
+newmtl bg_533
+Kd 0.92549 0.894118 0.803922
+map_Kd textures/plaster.png
+
+newmtl bg_534
+Kd 0.625 0.609375 0.5625
+map_Kd textures/rock.png
+
+newmtl bg_535
+Kd 1 1 1
+map_Kd textures/technology.png
+
+newmtl bg_536
+Kd 1 1 1
+map_Kd textures/venue5.png
+
+newmtl bg_537
+Kd 0.419608 0.25098 0.176471
+map_Kd textures/wood.png
+
+newmtl bg_538
+Kd 0.454902 0.360784 0.301961
+map_Kd textures/wood.png
+
+newmtl bg_539
+Kd 0.421875 0.59375 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_540
+Kd 0.40625 0.59375 0.34375
+map_Kd textures/grass.png
+
+newmtl bg_541
+Kd 0.421875 0.59375 0.359375
+map_Kd textures/grass.png
+
+newmtl bg_542
+Kd 0.121569 0.447059 0.470588
+
+newmtl bg_543
+Kd 0.305882 0.611765 0.576471
+
+newmtl bg_544
+Kd 0.984314 0.941176 0.8
+
+newmtl bg_545
+Kd 0.752941 0.345098 0.254902
+
+newmtl bg_546
+Kd 0.164706 0.262745 0.286275
+
+newmtl bg_547
+Kd 0.203922 0.466667 0.388235
+
+newmtl bg_548
+Kd 0.203922 0.415686 0.596078
+
+newmtl bg_549
+Kd 0.929412 0.933333 0.862745
+
+newmtl bg_550
+Kd 0.184314 0.313726 0.313726
+
+newmtl bg_551
+Kd 0.317647 0.411765 0.411765
+
+newmtl bg_552
+Kd 0.905882 0.662745 0.270588
+
+newmtl bg_553
+Kd 0.745098 0.290196 0.223529
+
+newmtl bg_554
+Kd 0.666667 0.862745 0.866667
+d 0.42
+map_Kd textures/clear.png
+
+newmtl bg_555
+Kd 0.364706 0.6 0.564706
+d 0.42
+map_Kd textures/clear.png
+
+newmtl bg_556
+Kd 0.168627 0.243137 0.258824
+d 0.42
+map_Kd textures/clear.png
+
+newmtl bg_557
+Kd 1 1 1
+map_Kd textures/lane1.png
+
+newmtl bg_558
+Kd 1 1 1
+map_Kd textures/lane2.png
+
+newmtl bg_559
+Kd 1 1 1
+map_Kd textures/lane3.png
+
+newmtl bg_560
+Kd 1 1 1
+map_Kd textures/lane4.png
+
+newmtl bg_561
+Kd 1 1 1
+map_Kd textures/lane5.png
+
+newmtl bg_562
+Kd 0.831373 0.776471 0.678431
+map_Kd textures/paving.png
+
+newmtl bg_563
+Kd 0.796078 0.717647 0.580392
+map_Kd textures/paving.png
+
+newmtl bg_564
+Kd 1 1 1
+map_Kd textures/scores.png
+
+newmtl bg_565
+Kd 1 1 1
+map_Kd textures/spot6.png
+
+newmtl bg_566
+Kd 1 1 1
+map_Kd textures/spot7.png
+
+newmtl bg_567
+Kd 1 1 1
+map_Kd textures/venue6.png
+
+newmtl bg_568
+Kd 0.752941 0.490196 0.294118
+map_Kd textures/wood.png
+
+newmtl bg_569
+Kd 0.760784 0.721569 0.607843
+map_Kd textures/paving.png
+
+newmtl bg_570
+Kd 0.592157 0.8 0.811765
+d 0.42
+map_Kd textures/clear.png
+
+newmtl bg_571
+Kd 0.717647 0.505882 0.32549
+map_Kd textures/wood.png
+

@@ -1,23 +1,48 @@
+# ROS 2 / colcon build artifacts
+build/
+install/
+log/
+*/build/
+*/install/
+*/log/
+
+# C++ / CMake
+CMakeFiles/
+CMakeCache.txt
+*.o
+*.a
+*.so
+
 # Python
 __pycache__/
 *.py[cod]
 .venv/
 *.egg-info/
 
-# Simulation caches, weights, captures & benchmark outputs
-.cache/
-.models/
-captures/
-reports/
+# ROS bags, runtime logs, exported maps & recordings
 logs/
+outputs/
+maps/generated/
+results/raw/
+.cache/
 *.log
 *.bag
 *.db3
+*.mcap
 *.mp4
 *.webm
-*.wav
+*.mkv
+
+# Blender backups
+*.blend1
+*.blend2
+
+# Local environment & secrets
+.env
+docker/.env
 
 # OS & editor
 .DS_Store
 .vscode/
 .idea/
+*.swp

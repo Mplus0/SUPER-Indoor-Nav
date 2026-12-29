@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+
+# Simulation caches, weights, captures & benchmark outputs
+.cache/
+.models/
+captures/
+reports/
+logs/
+*.log
+*.bag
+*.db3
+*.mp4
+*.webm
+*.wav
+
+# OS & editor
+.DS_Store
+.vscode/
+.idea/

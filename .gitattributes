@@ -1,3 +1,4 @@
 scenes/*.pcd filter=lfs diff=lfs merge=lfs -text
 maps/duplex_manual/occupied.pcd filter=lfs diff=lfs merge=lfs -text
 third_party/SUPER/mars_uav_sim/perfect_drone_sim/meshes/yunque-M.dae filter=lfs diff=lfs merge=lfs -text
+videos/**/*.mp4 filter=lfs diff=lfs merge=lfs -text

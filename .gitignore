@@ -30,6 +30,7 @@ results/raw/
 *.db3
 *.mcap
 *.mp4
+!/videos/**/*.mp4
 *.webm
 *.mkv
 

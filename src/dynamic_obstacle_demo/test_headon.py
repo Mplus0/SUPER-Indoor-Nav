@@ -35,7 +35,7 @@ class HeadOn(unittest.TestCase):
         self.assertFalse(retry.ready(7.,.3,0.,.05))
 
     def test_batch_counts_missing_and_too_close_trials(self):
-        with TemporaryDirectory(dir=Path(__file__).resolve().parents[2]) as folder:
+        with TemporaryDirectory() as folder:
             path=Path(folder)/'two.csv'
             self.assertEqual(summarize(path)['status'],'INCOMPLETE')
             path.write_text('phase,elapsed_s,speed_m_s\nACTIVE,0,1\nDONE,1,0\n')

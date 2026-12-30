@@ -14,6 +14,13 @@ services:
       ROS_IP: 127.0.0.1
       ROS_HOME: /ws/ros
       SCENE: ${SCENE:-indoor}
+      INIT_X: "${INIT_X:-}"
+      INIT_Y: "${INIT_Y:-}"
+      INIT_Z: "${INIT_Z:-}"
+      INIT_YAW: "${INIT_YAW:-}"
+      INFLATION_STEP: "${INFLATION_STEP:-}"
+      MAX_VEL: "${MAX_VEL:-}"
+      MARSIM_INF_POINTS: ${MARSIM_INF_POINTS:-0}
       BUILD_JOBS: ${BUILD_JOBS:-2}
       OMP_NUM_THREADS: "2"
       OPENBLAS_NUM_THREADS: "1"

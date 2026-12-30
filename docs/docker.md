@@ -30,10 +30,42 @@ docker compose run --rm -T -e SCENE=duplex nav smoke
 
 `./scripts/preflight.sh indoor duplex` 可串行完成构建及两张地图的 smoke。仅运行 `./scripts/preflight.sh` 默认检查单层。不要在同一卷中并发构建和运行仿真。切换上游代码后重新执行 nav build；只改仿真 YAML 生成逻辑时重启服务即可。
 
-- `build` 复制上游六个包，在卷里运行 `select_ros_version.sh ROS1` 并使用 catkin_make，补齐消息生成顺序，减小调试符号占用。不会向外部源码路径写入。项目的 `src/` 通过符号链接加入工作区。
+- `build` 复制上游六个包，在卷里运行 `select_ros_version.sh ROS1` 并使用 catkin_make，补齐消息生成顺序，减小调试符号占用。不会向外部源码路径写入。项目的 `src/` 通过符号链接加入工作区，包含 [模块 B](module_b.md) 的 `zhiyi_mapping`。新增包和探索流程待验收。
 - `check` 检查 PCD 头、长度、节点文件、ROS 包和图形上下文。第一次转换时检查 XYZ 有限性。对 PCL 的 PointXYZI 读取器，生成额外的固定强度 1.0 缓存，不把该字段解释为真实反射率。源文件 SHA-256 改变时自动重建。缓存位置为 `/ws/run/<场景>/map_xyzi.pcd`。
 - `smoke` 实际启动 roslaunch、MARSIM、Perfect Drone 和 SUPER 内嵌的 ROG-Map，订阅消息、验证初始坐标和话题关系后退出。不发飞行目标。最近一次输出位于 `/ws/run/<场景>/smoke.log`。原始完整点云重映射至 `/debug/ground_truth`，预检要求没有订阅者。
 - 默认参数由 [configure.py](../docker/configure.py) 从团队基线生成。地图分辨率与膨胀分辨率均为 0.1 m，膨胀步数 3，启用射线更新，关闭全图预加载。双层版接收三维目标，虚拟上下界配置为 −2.0 和 7.1 m，ROG-Map 还会根据栅格与膨胀内缩。室内机器人的半径配置沿用上游 0.2 m，规划限速 1.5 m/s，这些都是待验证的初值。
+
+## 自定义出生点与规划参数
+
+环境变量逐项覆盖。未设置、留空或仅有空白时沿用默认值，数值 0 会按实际输入处理。推荐在单次命令前赋值，避免在根目录 `.env` 中遗留室外坐标。切换参数使用 `up -d --force-recreate nav`，无需重新编译。运行中的容器不会因修改终端环境变量而改变。
+
+| 环境变量 | 默认值 | 写入位置与单位 |
+|---|---|---|
+| `INIT_X`、`INIT_Y`、`INIT_Z` | `-16`、`3.48`、`1.35` | `sim.yaml → init_position.{x,y,z}`，world 绝对坐标，米 |
+| `INIT_YAW` | `1.5707963` | `sim.yaml → init_yaw`，弧度，0 朝 +X，π/2 朝 +Y |
+| `INFLATION_STEP` | `3` | `super.yaml → rog_map.inflation_step`，非负整数，每步 0.10 m，需保留垂直空间 |
+| `MAX_VEL` | `1.5` | `super.yaml → traj_opt.boundary.max_vel`，正数，m/s。加速度上限仍为 2 m/s² |
+
+**前广场示例仅限 duplex。** `indoor` 门厅外缺少完整地面。生成器对单层 XY 做建筑范围粗检，不能代替门框、家具、楼板净空检查。出生点是 Perfect Drone 的初始悬停位姿。改变 `INIT_Z` 不会改变单层 SUPER 后续目标的固定高度 1.35 m，双层接受三维目标。参数必须有限。步数 0 表示仅保留占据体素，不建议在正式实验中关闭膨胀。窄门实测报告基于默认 3 步，见[静态检查](rooms.md)。
+
+```bash
+SCENE=duplex INIT_X=-16 INIT_Y=-32.6 INIT_Z=1.63 INIT_YAW=1.5707963 \
+  INFLATION_STEP=3 MAX_VEL=1.0 docker compose up -d --force-recreate nav
+# 等待仿真启动后检查本轮实际配置和首帧里程计
+docker compose exec nav cat /ws/run/duplex/sim.yaml /ws/run/duplex/super.yaml
+docker compose exec nav bash /project/docker/nav.sh exec rostopic echo -n 1 /lidar_slam/odom
+```
+
+做单次静态预检时，先停掉使用同一工作卷的仿真。预检沿用指定坐标，显式设置航向时也检查航向，位置各轴容差 0.02 m，航向容差 0.02 rad。恢复基线前清除 shell 和 `.env` 中的覆写，或像下例显式传空。
+
+```bash
+docker compose down
+SCENE=duplex INIT_X=-16 INIT_Y=-32.6 INIT_Z=1.63 INIT_YAW=1.5707963 docker compose run --rm -T nav smoke
+SCENE=indoor INIT_X= INIT_Y= INIT_Z= INIT_YAW= INFLATION_STEP= MAX_VEL= MARSIM_INF_POINTS=0 \
+  docker compose up -d --force-recreate nav
+```
+
+入厅交接时先停掉原目标源，再用 `rostopic info /goal` 确认没有发布者、订阅者包含 `/fsm_node`。见[交接页](handover.md)。`scripts/collect_indoor.sh` 仅支持单层大厅起点，不能用于双层入厅的全程评估。
 
 ## 启动和调试
 

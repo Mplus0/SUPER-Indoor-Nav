@@ -1,0 +1,17 @@
+{
+  "version": "demo-v1",
+  "usage": "仅供离线查表。名称和位姿均为虚构，禁止下发。只有 points 是点表，queries 是查询用例。",
+  "map_version": "待确认",
+  "coordinate_frame": "待确认",
+  "units": {"x": "m", "y": "m", "z": "m", "yaw": "rad"},
+  "points": [
+    {"id": "P01", "name": "云纸展厅", "x": 2.4, "y": -1.2, "z": 1.35, "yaw": 0.5},
+    {"id": "P02", "name": "星砂回廊", "x": 4.1, "y": 2.6, "z": 1.35, "yaw": 0.0},
+    {"id": "P03", "name": "星砂回廊", "x": -3.2, "y": 1.8, "z": 1.35, "yaw": -0.5}
+  ],
+  "queries": [
+    {"name": "云纸展厅", "expected_ids": ["P01"], "expected": "唯一命中，取 P01 的位姿进入共用校验"},
+    {"name": "星砂回廊", "expected_ids": ["P02", "P03"], "expected": "输入无效，名称重复，提示两个候选，不下发"},
+    {"name": "月帆阅览室", "expected_ids": [], "expected": "输入无效，找不到名称，不下发"}
+  ]
+}

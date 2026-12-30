@@ -1,16 +1,45 @@
 """Derive Noetic YAML files in the writable volume. Never edit upstream."""
 import os
 import hashlib
+import math
 import tempfile
 import numpy as np
 from pathlib import Path
 import yaml
+
+
+def override(name, default):
+    """Compose forwards unset options as empty strings. Preserve the YAML scalar type."""
+    raw = os.environ.get(name, '').strip()
+    if not raw:
+        return default
+    try:
+        value = type(default)(raw)
+    except ValueError:
+        raise SystemExit(f'{name} must be a valid {type(default).__name__}, got {raw!r}')
+    if isinstance(value, float) and not math.isfinite(value):
+        raise SystemExit(f'{name} must be finite, got {raw!r}')
+    return value
+
 
 workspace = Path('/ws/src/SUPER')
 sim = workspace / 'mars_uav_sim'
 scene = os.environ['SCENE']
 run = Path(os.environ['NAV_RUN'])
 pcd = Path(os.environ['NAV_MAP'])
+position = dict(x=override('INIT_X', -16.), y=override('INIT_Y', 3.48),
+                z=override('INIT_Z', 1.35))
+yaw = override('INIT_YAW', 1.5707963)
+max_vel = override('MAX_VEL', 1.5)
+if max_vel <= 0:
+    raise SystemExit('MAX_VEL must be positive (m/s)')
+if scene == 'indoor':
+    # Coarse first-floor footprint only, not an obstacle clearance test.
+    x, y = position['x'], position['y']
+    if not ((-36.836 <= x <= -4.636 and -10.42 <= y <= 21.62)
+            or (-.42 <= x <= 32.74 and -16.74 <= y <= 18.02)
+            or (-4.67 <= x <= -.37 and 3.6 <= y <= 7.4)):
+        raise SystemExit('INIT_X/INIT_Y outside indoor floor. Use SCENE=duplex for outdoor starts.')
 if not pcd.is_file():
     raise SystemExit(f'Expected {pcd}. Obtain the binary map from the team before starting.')
 with pcd.open('rb') as f:
@@ -67,8 +96,8 @@ for pkg in ('marsim_render', 'perfect_drone_sim'):
         link.unlink()
     link.symlink_to(cache)
 sensor = yaml.safe_load((sim/'perfect_drone_sim/config/click.yaml').read_text())
-sensor.update(pcd_name=pcd.name, init_position=dict(x=-16., y=3.48, z=1.35),
-              init_yaw=1.5707963, sensing_horizon=16., sensing_rate=10,
+sensor.update(pcd_name=pcd.name, init_position=position,
+              init_yaw=yaw, sensing_horizon=16., sensing_rate=10,
               polar_resolution=.6, depth_image_en=False)
 # Optional MARSIM no-return markers at twice the sensing horizon. The
 # preflight baseline remains unchanged unless explicitly requested.
@@ -78,13 +107,22 @@ planner = yaml.safe_load((workspace/'super_planner/config/click_smooth_ros1.yaml
 dual = scene == 'duplex'
 # The upstream FSM overrides incoming Z when click_height > -5.
 planner['fsm'].update(click_height=-6.0 if dual else 1.35, click_goal_topic='/goal')
-planner['traj_opt']['boundary'].update(max_vel=1.5, max_acc=2.0)
+planner['traj_opt']['boundary'].update(max_vel=max_vel, max_acc=2.0)
 planner['astar']['map_voxel_num'] = [180,180,80]
 grid = planner['rog_map']
 grid.update(load_pcd_en=False, map_size=[24,24,10], virtual_ground_height=-2.0 if dual else -.1,
             virtual_ceil_height=7.1 if dual else 3., inflation_resolution=.1, inflation_step=3)
+# Keep the literal baseline above readable by the offline room checker.
+steps = override('INFLATION_STEP', grid['inflation_step'])
+height = grid['virtual_ceil_height'] - grid['virtual_ground_height']
+if not 0 <= steps < height / (2 * grid['inflation_resolution']):
+    raise SystemExit('INFLATION_STEP must be nonnegative and leave vertical clearance')
+grid['inflation_step'] = steps
 grid['ros_callback'].update(enable=True,cloud_topic='/cloud_registered',odom_topic='/lidar_slam/odom')
 grid['raycasting'].update(enable=True,local_update_box=[20,20,9],ray_range=[.2,16.])
 for name, data in [('sim',sensor),('super',planner)]:
     (run/(name+'.yaml')).write_text(yaml.safe_dump(data,sort_keys=False))
 print(f'{scene}: {points:,} XYZ points, config {run}, spawn {sensor["init_position"]}')
+if any(os.environ.get(k, '').strip() for k in
+       ('INIT_X', 'INIT_Y', 'INIT_Z', 'INIT_YAW', 'INFLATION_STEP', 'MAX_VEL')):
+    print(f'Configured yaw={yaw} rad, inflation_step={steps}, max_vel={max_vel} m/s')

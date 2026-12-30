@@ -2,6 +2,8 @@
 
 在深圳大学致艺楼的三维仿真场景中，验证无人机从局部激光观测建图、选择探索目标、跨房间及跨楼层导航的能力。团队统一使用 **Ubuntu 20.04 + ROS 1 Noetic + Docker Compose**，仿真、建图与规划基于 MARSIM、ROG-Map 和 SUPER。
 
+**[团队开工交接与统一分镜](docs/handover.md)** · [自定义出生点、航向、膨胀与限速](docs/docker.md#自定义出生点与规划参数)
+
 ## 首次运行
 
 宿主机需要 Docker Engine 或 Docker Desktop，以及支持 `docker compose` 的 Compose 插件。无需在宿主机安装 ROS。请先准备两项输入：
@@ -46,7 +48,7 @@ docker compose down
 | `indoor` | 13 个房间，验证窄门、桌椅、走廊和基本建图 | 4,564,615 点 |
 | `duplex` | 18 个房间、双内梯、二楼平台和外梯，验证三维目标与室内外切换 | 15,889,462 点 |
 
-两图均为二进制 XYZ，体素 5 cm，单位米，Z 向上，坐标系 `world`。初始悬停点为 `(-16, 3.48, 1.35)`。首层地面 Z = 0，二楼平台 Z = 3.744。用浏览器打开 [双层导览](previews/duplex.html) 或 [首层导览](previews/indoor.html) 查看房间与剖面图。
+两图均为二进制 XYZ，体素 5 cm，单位米，Z 向上，坐标系 `world`。默认初始悬停点为 `(-16, 3.48, 1.35)`，室外起飞只用 `duplex`。首层地面 Z = 0，二楼平台 Z = 3.744。用浏览器打开 [双层导览](previews/duplex.html) 或 [首层导览](previews/indoor.html) 查看房间与剖面图。
 
 ## 模块 B 开工入口
 

@@ -12,6 +12,11 @@ from sensor_msgs.point_cloud2 import read_points
 import math
 
 def check():
+    # Compare live odometry to the requested pose, independently of the generated YAML.
+    expected = tuple(float(os.environ.get(key, '').strip() or default)
+                     for key, default in zip(('INIT_X','INIT_Y','INIT_Z'), (-16.,3.48,1.35)))
+    raw_yaw = os.environ.get('INIT_YAW','').strip()
+    yaw = float(raw_yaw) if raw_yaw else None
     deadline = time.monotonic() + 120
     master = rosgraph.Master('/zhiyi_check')
     while not rosgraph.is_master_online():
@@ -28,8 +33,14 @@ def check():
             return
         if key == 'odom':
             v = msg.pose.pose.position
-            if not all(abs(a-b) < .02 for a,b in zip((v.x,v.y,v.z),(-16,3.48,1.35))):
+            if not all(abs(a-b) < .02 for a,b in zip((v.x,v.y,v.z),expected)):
                 return
+            if yaw is not None:
+                q = msg.pose.pose.orientation
+                actual = math.atan2(2*(q.w*q.z+q.x*q.y), 1-2*(q.y*q.y+q.z*q.z))
+                error = math.remainder(actual-yaw, 2*math.pi)
+                if not math.isfinite(error) or abs(error) >= .02:
+                    return
         else:
             if msg.width * msg.height == 0:
                 return

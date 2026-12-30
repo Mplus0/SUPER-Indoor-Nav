@@ -13,6 +13,9 @@ LAYOUTS = dict(clear=(),one=WALKERS[:1],two=WALKERS[:2],three=WALKERS,
                parallel2=PARALLEL[:2],parallel3=PARALLEL,
                sidestep=PARALLEL[:2],pause=PARALLEL[:2])
 LAYOUTS.update(LAYOUT)
+YIELD_CASES = ('yield2','yield3','block3','reblock')
+for case in YIELD_CASES:
+    LAYOUTS[case] = PARALLEL[:2 if case=='yield2' else 3]
 MODES = tuple(LAYOUTS)
 OCC = '/fsm_node/rog_map/occ'
 PLAN = '/planning_cmd/poly_traj'
@@ -23,6 +26,17 @@ def people(mode,elapsed,noticed=None):
         return []
     if mode in REACTIVE:
         return positions(mode,elapsed,noticed)
+    if mode in YIELD_CASES:
+        # Independent of the UAV: approach, stop, then step into the wide side
+        # of the hall. Spread along X before changing lanes to avoid overlap.
+        shift = min(1., max(0., (elapsed-4.)/5.))
+        if mode=='block3':
+            shift = 0.
+        if mode=='reblock':
+            shift -= max(0., min(1., (elapsed-8.3)/2., (13.-elapsed)/2.))*.47
+        return [(x-speed*min(elapsed,2.5)+dx*min(1.,max(0.,(elapsed-2.5)/1.5)),
+                 y+(3.48-y)*shift)
+                for (x,y,speed),dx in zip(LAYOUTS[mode],(0.,-.95,.95))]
     result=[(max(-17.2,x-speed*elapsed),y) for x,y,speed in LAYOUTS[mode]]
     if mode=='sidestep':
         # Move away from the original lane, towards the other walker.
@@ -35,6 +49,8 @@ def people(mode,elapsed,noticed=None):
 
 
 def speed_bound(mode,j):
+    if mode in YIELD_CASES:
+        return 1.40
     if mode in REACTIVE:
         return .90
     if mode=='sidestep' and j==0:

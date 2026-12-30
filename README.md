@@ -2,7 +2,7 @@
 
 在深圳大学致艺楼的三维仿真场景中，验证无人机从局部激光观测建图、选择探索目标、跨房间及跨楼层导航的能力。团队统一使用 **Ubuntu 20.04 + ROS 1 Noetic + Docker Compose**，仿真、建图与规划基于 MARSIM、ROG-Map 和 SUPER。
 
-**[双层验收记录与分工](docs/duplex_acceptance.md)** · [团队开工交接与统一分镜](docs/handover.md) · [自定义出生点、航向、膨胀与限速](docs/docker.md#自定义出生点与规划参数)
+**[集成分支验收及复现](docs/acceptance-duplex.md)** · [建图与导航历史记录](docs/duplex_acceptance.md) · [团队开工交接与统一分镜](docs/handover.md) · [自定义出生点、航向、膨胀与限速](docs/docker.md#自定义出生点与规划参数)
 
 ## 首次运行
 

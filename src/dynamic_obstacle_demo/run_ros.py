@@ -18,7 +18,7 @@ from scenario import Trial, PERSON_RADIUS
 
 
 def run(mode, require_recorder=False):
-    if os.getenv('SCENE') != 'indoor':
+    if os.getenv('SCENE') != 'duplex':
         raise RuntimeError('requires SCENE=duplex')
     rospy.init_node('corridor_trial')
     goals = rospy.Publisher('/goal', PoseStamped, queue_size=1)

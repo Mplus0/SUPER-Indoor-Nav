@@ -126,7 +126,7 @@ def pose():
 
 class TestAdapter(unittest.TestCase):
     """Exercise the actual ROS adapter against a fake master and synthetic odometry."""
-    def simulate(self, execute):
+    def simulate(self, execute, recorder_first=False):
         events, goals, subs = [], [], {}
         publishers = dict(PUB)
         clock = [123.]
@@ -184,8 +184,20 @@ class TestAdapter(unittest.TestCase):
             spec.loader.exec_module(node)
         node.time = Obj(monotonic=lambda:clock[0],sleep=sleep)
         node.profile = lambda cfg:{}
+        def peers():
+            if recorder_first and clock[0] < 123.4:
+                self.assertFalse(goals, 'Must wait for planner even if recorder connected')
+                return {'/record_123'}
+            return {'/fsm_node','/record_123'}
+        node.goal_connected = peers
         node.run(dict(CFG,execute=execute), lambda name,**data:events.append(name))
         return events,goals,publishers
+
+    def test_recorder_connects_before_planner(self):
+        events,goals,_ = self.simulate(True, recorder_first=True)
+        self.assertIn('goal_connected', events)
+        self.assertGreaterEqual(goals[0].header.stamp.to_sec(),123.4)
+        self.assertEqual(len(goals),11)
 
     def test_readonly(self):
         events, goals, pubs = self.simulate(False)

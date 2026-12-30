@@ -16,7 +16,8 @@
 - 使用 `world` 米制三维坐标。当前交接页的前广场为 `(-16,-32.6,1.63)`，朝 +Y。经 `(-16,-6,1.35)` 附近到 `(-16,3.48,1.35)`。这是过渡阶段的预设参考折线，非自主发现的路线。按 [配置](config/entry.yaml) 等分为 10 个不超过 4 米的短目标。中间点误差不超过 0.40 米才推进。探索节点不接收参考路线或地图真值。
 - 入厅节点订阅 `/lidar_slam/odom`（Odometry），只在执行模式向 `/goal` 发 PoseStamped。由 `/fsm_node` 独占 `/planning/pos_cmd`。以里程计判到达，不依赖郭晓冰的反馈接口。若团队统一改为导航服务，替换 [entry_node.py](scripts/entry_node.py) 中的 send 及发布者管理，保留 [mission.py](src/indoor_outdoor_demo/mission.py) 的逐点状态逻辑。不可同时启用两种发送方式。
 - 大厅误差 ≤0.20 米、速度 ≤0.08 m/s 持续 ≥0.8 秒时注销发布者。程序核实目标源为空后记录 `handover_ready`。节点继续订阅，期间不会重发旧目标。人手启动模块 B 的默认观察窗口是 120 秒，可在配置中更改。观察者要求 `/zhiyi_explore` 首个 world 目标及至少 0.10 米朝目标方向的距离缩短，这只提供运动响应证据。是否接管成功需对齐同轮 bag 中的目标、规划指令、里程计与探索日志。
-- 每轮写独立 JSONL，关键事件同步至 `/plaza_entry/status`（std_msgs/String）。事件依次为 `preflight_ok → send × 10 → handover_ready → exploration_goal → response_observed`。交接位姿、位置误差、速度、里程计时间及释放后事件时间均可追溯。收到 `aborted` 后查 reason。超时、竞争目标、跳变或观测过期均停止发新目标。注销发布者不会取消 SUPER 已接收的轨迹。退出后须检查实际飞行状态，不能当作急停。
+- 首次发点前通过 ROS 的 getBusInfo 检查 /fsm_node 是否已建立目标连接。若有默认命名的 /record_* 录包器，也等它连好。只看订阅者数量时，录包器可能先于规划器连接，造成首个目标漏收。启动最多等待 10 秒，后续每次发点前复查。
+- 每轮写独立 JSONL，关键事件同步至 `/plaza_entry/status`（std_msgs/String）。事件依次为 `preflight_ok → goal_connected → send × 10 → handover_ready → exploration_goal → response_observed`。交接位姿、位置误差、速度、里程计时间及释放后事件时间均可追溯。收到 `aborted` 后查 reason。超时、竞争目标、跳变或观测过期均停止发新目标。注销发布者不会取消 SUPER 已接收的轨迹。退出后须检查实际飞行状态，不能当作急停。
 - 默认每段 25 秒超时，0.6 秒无新里程计会中止。位移超过 `0.25 + 2 × 时间间隔` 米时按疑似跳变处理。这些是本模块的联调初值，不是课程验收线。ROS 主站检查只能发现已经注册的冲突，不能替代团队协调。
 
 ## 先离线检查

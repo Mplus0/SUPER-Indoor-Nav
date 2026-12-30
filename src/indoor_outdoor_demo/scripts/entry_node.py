@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 from queue import SimpleQueue
 import time
+from xmlrpc.client import ServerProxy
 
 import rosgraph
 import rospy
@@ -40,6 +41,21 @@ def profile(cfg):
             'map_sha256': (folder/'source.sha256').read_text().strip()}
 
 
+def goal_connected():
+    """Master registration can precede the actual TCPROS handshake."""
+    with ServerProxy(rospy.get_node_uri()) as node:
+        code, message, rows = node.getBusInfo(rospy.get_name())
+    if code != 1:
+        raise RuntimeError('Unable to inspect subscribers: ' + message)
+    return {r[1] for r in rows if r[2] == 'o' and r[4] == '/goal' and r[5]}
+
+
+def ready_for_goal(peers, subscribers):
+    # Wait for the planner even if rosbag connected first, and vice versa.
+    return '/fsm_node' in peers and all(
+        name in peers for name in subscribers if name.startswith('/record_'))
+
+
 def send(publisher, target, yaw):
     msg = PoseStamped()
     msg.header.stamp = rospy.Time.now()
@@ -64,7 +80,8 @@ def run(cfg, log):
 
     def graph(allowed=(), required=None):
         pubs, subs, _ = map(dict, master.getSystemState())
-        return check_graph(pubs, subs, allowed, required)
+        check_graph(pubs, subs, allowed, required)
+        return subs['/goal']
 
     def sample(msg):
         if msg.header.frame_id != 'world':
@@ -91,9 +108,12 @@ def run(cfg, log):
     try:
         deadline = time.monotonic()+10
         while not rospy.is_shutdown():
-            graph([me], me)
+            subscribers = graph([me], me)
             if latest[0] and publisher.get_num_connections() > 0:
-                break
+                peers = goal_connected()
+                if ready_for_goal(peers, subscribers):
+                    log('goal_connected', peers=sorted(peers))
+                    break
             if time.monotonic() > deadline:
                 raise RuntimeError('Missing odometry or goal connection')
             time.sleep(.05)
@@ -114,9 +134,9 @@ def run(cfg, log):
             if action:
                 name, fields = action
                 if name == 'send':
-                    graph([me], me)
-                    if not publisher.get_num_connections():
-                        raise RuntimeError('Lost goal connection')
+                    subscribers = graph([me], me)
+                    if not ready_for_goal(goal_connected(), subscribers):
+                        raise RuntimeError('Planner or recording connection lost')
                     send(publisher, fields['goal'], cfg['yaw'])
                 elif name == 'release':
                     graph([me], me)

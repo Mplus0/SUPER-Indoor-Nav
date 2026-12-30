@@ -49,6 +49,8 @@ docker compose down
 
 ## 目标导航
 
+**[常驻导航服务和成员调用示例](src/duplex_route/README.md)** 支持在同一次仿真内连续导航、跨层选路、暂停、恢复、取消、途中换目标、查询状态和切换地图。首次使用先执行 `docker compose run --rm -T nav build`。仿真就绪后，在终端 A 运行 `./scripts/navigate.sh start --map guided`，终端 B 用 `./scripts/navigate.sh navigate --name A202 --wait` 导航。两个终端使用同一 Compose 项目。室外转场用 `--map manual`。
+
 开发跨房间和跨层规划时可直接读取[人工扫描地图](maps/duplex_manual/README.md)中的 `maps/duplex_manual/grid.npz`。[平面预览](maps/duplex_manual/overview.png)显示两层实测切片和航迹。需要占据点云时运行 `git lfs pull --include="maps/duplex_manual/occupied.pcd"`。正式自主探索请从空图开始。
 
 从项目根目录运行 `python3 -m src.nav_targets.interactive`，可直接查询一楼、二楼和露台。默认离线，仿真下发和测试步骤见[导航模块说明](src/nav_targets/README.md)。
@@ -61,8 +63,8 @@ docker compose down
 
 ## 任务边界
 
-- **当前阶段**已验证目标发布、双层场景的短程导航、分楼层探索和地图重载。Perfect Drone 使用理想跟踪与仿真真值里程计，定位误差尚未纳入。
-- **下一阶段**验证无先验自动换层和多轮覆盖率，接入已建地图上的全局导航和动态行人避障。
+- **当前阶段**已验证双层引导建图、地图重载、已建图跨房间与跨层导航、入厅交接和单人走廊避障。Perfect Drone 使用理想跟踪与仿真真值里程计，定位误差尚未纳入。
+- **下一阶段**完善多人阻塞后的等待与恢复、室内外连续穿行及交互控制。
 - **实验约束**完整 PCD 仅供仿真器和离线评估使用。探索节点不得订阅全图、读取门表或采用参考路线作为先验。参考环线只用于几何验收和对照实验。
 
 ## 仓库约定

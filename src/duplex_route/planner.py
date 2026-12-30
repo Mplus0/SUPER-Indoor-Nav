@@ -1,5 +1,6 @@
 """Known-map planning only. All geometry is in world metres, grids are ZYX."""
 import csv
+import ctypes as ct
 import hashlib
 import heapq
 import math
@@ -7,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 from scipy.ndimage import distance_transform_edt
+from src.zhiyi_mapping.src.zhiyi_mapping.grid import ORIGIN, R, load_grid
 
 ROOT = Path(__file__).resolve().parents[2]
 MAP = ROOT / 'maps/duplex_manual'
@@ -26,21 +28,20 @@ class NoRoute(ValueError):
 
 
 class Grid:
-    def __init__(self):
-        path = MAP/'grid.npz'
+    def __init__(self, path=MAP/'grid.npz'):
+        self.path = path = Path(path).resolve()
         self.digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        expected = next(s.split()[0] for s in (MAP/'SHA256SUMS').read_text().splitlines()
-                        if s.endswith(' ./grid.npz'))
-        if self.digest != expected:
-            raise ValueError('manual grid checksum mismatch')
-        with np.load(path, allow_pickle=False) as data:
-            self.origin = data['origin']
-            self.step = float(data['resolution'])
-            self.cells = data['cells']
-            if (int(data['version']) != 2 or str(data['frame']) != 'world'
-                    or str(data['scene']) != 'duplex' or self.step != .1
-                    or tuple(data['size_xyz']) != self.cells.shape[::-1]):
-                raise ValueError('incompatible map')
+        manifest = path.parent/'SHA256SUMS'
+        if manifest.exists():
+            expected = next((s.split()[0] for s in manifest.read_text().splitlines()
+                             if s.endswith(' ./'+path.name)), None)
+            if expected != self.digest:
+                raise ValueError('grid checksum mismatch')
+        source = path.parent/'source.sha256'
+        if source.exists() and source.read_text().strip() != (ROOT/'docker/maps.sha256').read_text().split()[0]:
+            raise ValueError('grid belongs to a different scene')
+        self.origin, self.step = ORIGIN, R
+        self.cells = load_grid(path)
 
     def index(self, p):
         p = np.asarray(p, dtype=float)
@@ -143,3 +144,55 @@ def route(grid,case):
         yaw=math.atan2(q[1]-p[1],q[0]-p[0])
         result['waypoints'].append([*map(float,q),yaw])
     return dict(result,status='planned',length_m=float(np.linalg.norm(np.diff(path,axis=0),axis=1).sum()))
+
+
+class LiveGrid(Grid):
+    """Cache clearance once. Search both storeys, including stairs outside a local crop."""
+    def __init__(self, path):
+        super().__init__(path)
+        lib = ct.CDLL('libduplex_search.so')
+        self.search = lib.duplex_search
+        self.search.argtypes = [np.ctypeslib.ndpointer(np.float32,flags='C_CONTIGUOUS'),
+                                *([ct.c_int]*5), np.ctypeslib.ndpointer(np.uint8,flags='C_CONTIGUOUS')]
+        self.search.restype = ct.c_bool
+        # Truncated squared Euclidean distance in cells. Costs saturate at 70 cm.
+        # A separable minimum keeps the intermediate fields at one byte per cell.
+        d = np.pad((self.cells == 1).astype(np.uint8)*49, 1)
+        for axis in range(3):
+            old = d.swapaxes(0,axis)
+            updated = old.copy()
+            for i in range(1,7):
+                np.minimum(updated[i:],old[:-i]+i*i,out=updated[i:])
+                np.minimum(updated[:-i],old[i:]+i*i,out=updated[:-i])
+            d = updated.swapaxes(0,axis)
+        self.clearance = (np.sqrt(np.arange(50,dtype=np.float32))*R)[d[1:-1,1:-1,1:-1]]
+        self.clearance = np.ascontiguousarray(self.clearance)
+
+    def endpoint(self, xyz):
+        idx = self.index(xyz)
+        if self.clearance[tuple(idx)] <= .300001:
+            raise NoRoute('endpoint lacks clearance')
+        return idx
+
+    def plan(self, start, end, blocked=None):
+        a, b = self.endpoint(start), self.endpoint(end)
+        field = self.clearance
+        if blocked is not None and len(blocked):
+            field = field.copy()
+            indices = np.floor((blocked-self.origin)/R).astype(int)[:,::-1]
+            inside = ((indices>=0)&(indices<field.shape)).all(axis=1)
+            field[tuple(indices[inside].T)] = 0.
+            if not field[tuple(a)] or not field[tuple(b)]:
+                raise NoRoute('local obstacle at endpoint')
+        nz,ny,nx = field.shape
+        first,last = map(int,np.ravel_multi_index(np.array([a,b]).T, field.shape))
+        parent = np.empty(field.size,np.uint8)
+        if not self.search(field,nx,ny,nz,first,last,parent):
+            raise NoRoute('no connected free path')
+        delta = (1,-1,nx,-nx,nx*ny,-nx*ny)
+        path = [last]
+        while path[-1] != first:
+            path.append(path[-1]-delta[parent[path[-1]]])
+        xyz = np.column_stack(np.unravel_index(path[::-1],field.shape))[:,::-1]
+        path = np.vstack((start, self.origin+(xyz+.5)*R, end))
+        return simplify(path,field,self.origin,R)

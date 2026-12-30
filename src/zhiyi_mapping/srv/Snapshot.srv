@@ -1,0 +1,7 @@
+---
+time stamp
+string frame
+float64 resolution
+float64[3] origin
+uint32[3] size_xyz
+uint8[] cells

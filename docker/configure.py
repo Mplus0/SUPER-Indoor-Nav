@@ -70,6 +70,10 @@ sensor = yaml.safe_load((sim/'perfect_drone_sim/config/click.yaml').read_text())
 sensor.update(pcd_name=pcd.name, init_position=dict(x=-16., y=3.48, z=1.35),
               init_yaw=1.5707963, sensing_horizon=16., sensing_rate=10,
               polar_resolution=.6, depth_image_en=False)
+# Optional MARSIM no-return markers at twice the sensing horizon. The
+# preflight baseline remains unchanged unless explicitly requested.
+if os.environ.get('MARSIM_INF_POINTS') == '1':
+    sensor['inf_point_en'] = True
 planner = yaml.safe_load((workspace/'super_planner/config/click_smooth_ros1.yaml').read_text())
 dual = scene == 'duplex'
 # The upstream FSM overrides incoming Z when click_height > -5.

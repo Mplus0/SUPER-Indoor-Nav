@@ -30,7 +30,7 @@ docker compose run --rm -T -e SCENE=duplex nav smoke
 
 `./scripts/preflight.sh indoor duplex` 可串行完成构建及两张地图的 smoke。仅运行 `./scripts/preflight.sh` 默认检查单层。不要在同一卷中并发构建和运行仿真。切换上游代码后重新执行 nav build；只改仿真 YAML 生成逻辑时重启服务即可。
 
-- `build` 复制上游六个包，在卷里运行 `select_ros_version.sh ROS1` 并使用 catkin_make，补齐消息生成顺序，减小调试符号占用。不会向外部源码路径写入。项目的 `src/` 通过符号链接加入工作区。
+- `build` 复制上游六个包，在卷里运行 `select_ros_version.sh ROS1` 并使用 catkin_make，补齐消息生成顺序，减小调试符号占用。不会向外部源码路径写入。项目的 `src/` 通过符号链接加入工作区，包含 [模块 B](module_b.md) 的 `zhiyi_mapping`。新增包和探索流程待验收。
 - `check` 检查 PCD 头、长度、节点文件、ROS 包和图形上下文。第一次转换时检查 XYZ 有限性。对 PCL 的 PointXYZI 读取器，生成额外的固定强度 1.0 缓存，不把该字段解释为真实反射率。源文件 SHA-256 改变时自动重建。缓存位置为 `/ws/run/<场景>/map_xyzi.pcd`。
 - `smoke` 实际启动 roslaunch、MARSIM、Perfect Drone 和 SUPER 内嵌的 ROG-Map，订阅消息、验证初始坐标和话题关系后退出。不发飞行目标。最近一次输出位于 `/ws/run/<场景>/smoke.log`。原始完整点云重映射至 `/debug/ground_truth`，预检要求没有订阅者。
 - 默认参数由 [configure.py](../docker/configure.py) 从团队基线生成。地图分辨率与膨胀分辨率均为 0.1 m，膨胀步数 3，启用射线更新，关闭全图预加载。双层版接收三维目标，虚拟上下界配置为 −2.0 和 7.1 m，ROG-Map 还会根据栅格与膨胀内缩。室内机器人的半径配置沿用上游 0.2 m，规划限速 1.5 m/s，这些都是待验证的初值。

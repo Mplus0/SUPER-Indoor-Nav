@@ -1,0 +1,103 @@
+"""Run in the built Noetic image. No ROS master or scene files required."""
+import math
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+
+from zhiyi_mapping.frontier import Planner, Z, reachable, viewpoints
+from zhiyi_mapping.grid import (FREE, OCCUPIED, UNKNOWN, R, SHAPE, Kernels,
+                                centres, load_grid, save_grid)
+
+
+class MappingTests(unittest.TestCase):
+    def setUp(self):
+        self.kernel = Kernels()
+        self.grid = np.zeros(SHAPE, np.uint8)
+
+    def test_world_rays_and_persistence(self):
+        eye = centres([40,50,20])
+        returns = centres([[35,50,20], [40,50,25], [45,55,25]])
+        self.assertEqual(self.kernel.integrate(self.grid, eye, returns), 3)
+        self.assertEqual(self.grid[20,50,34], UNKNOWN)
+        np.testing.assert_equal(self.grid[20,50,36:41], FREE)
+        self.assertEqual(self.grid[20,50,35], OCCUPIED)
+        self.assertEqual(self.grid[25,50,40], OCCUPIED)
+        self.assertEqual(self.grid[25,55,45], OCCUPIED)
+        self.assertEqual(self.grid[21,51,41], FREE)
+        # A later traversal, distant scan and clipped edge must not erase history.
+        self.kernel.integrate(self.grid, eye, centres([[20,50,20]]))
+        self.kernel.integrate(self.grid, centres([800,50,20]), centres([[810,50,20]]))
+        self.kernel.integrate(self.grid, centres([2,50,20]), centres([[-6,50,20]]))
+        self.assertEqual(self.grid[20,50,0], FREE)
+        self.assertEqual(self.grid[20,49,-1], UNKNOWN)
+        self.assertEqual(self.grid[20,50,35], OCCUPIED)
+        self.assertEqual(self.kernel.integrate(self.grid, eye, np.array([[np.nan,0,0],eye])),0)
+        with tempfile.TemporaryDirectory() as tmp:
+            save_grid(tmp,self.grid,10.)
+            path = Path(tmp)/'grid.npz'
+            np.testing.assert_array_equal(load_grid(path),self.grid)
+            pcd = (Path(tmp)/'occupied.pcd').read_bytes().split(b'DATA binary\n',1)[1]
+            points = np.frombuffer(pcd,'<f4').reshape(-1,3)
+            expected = centres(np.argwhere(self.grid==OCCUPIED)[:,::-1])
+            np.testing.assert_allclose(points,expected,atol=1e-5)
+            with np.load(path) as archive:
+                fields = dict(archive)
+            fields['frame'] = 'odom'
+            np.savez(path,**fields)
+            with self.assertRaises(ValueError):
+                load_grid(path)
+
+    def test_marsim_no_return(self):
+        self.kernel.integrate(self.grid, centres([40,50,20]), centres([[360,50,20]]))
+        self.assertEqual(self.grid[20,50,199],FREE)
+        self.assertEqual(self.grid[20,50,200],UNKNOWN)
+        self.assertEqual(self.grid[20,50,360],UNKNOWN)
+
+    def test_astar_detour_and_corner(self):
+        mask = np.ones((7,7),bool)
+        mask[:5,3] = False
+        cost, path = self.kernel.astar(mask,(2,1),(2,5))
+        self.assertTrue(mask[tuple(path.T)].all())
+        self.assertGreaterEqual(path[:,0].max(),5)
+        self.assertGreater(cost,4*R)
+        mask[5:,3] = False
+        self.assertIsNone(self.kernel.astar(mask,(2,1),(2,5)))
+        self.assertIsNone(self.kernel.astar(np.eye(2,dtype=bool),(0,0),(1,1)))
+        cost,_ = self.kernel.astar(np.ones((3,3),bool),(0,0),(2,2))
+        self.assertAlmostEqual(cost,2*math.sqrt(2)*R)
+
+    def test_frontiers_respect_known_component_and_vertical_clearance(self):
+        volume = self.grid[:,:100,:120]
+        volume[:,10:90,10:110] = FREE
+        volume[Z+1,:,60] = OCCUPIED
+        mask = reachable(volume,(45,30),.3)
+        self.assertFalse(mask[45,58])
+        self.assertFalse(mask[45,80])
+        self.assertFalse(mask[45,10])
+        candidates = viewpoints(volume,mask)
+        self.assertTrue(candidates)
+        for goal,gain in candidates:
+            self.assertTrue(mask[goal])
+            self.assertGreater(gain,0)
+
+    @patch('zhiyi_mapping.frontier.viewpoints')
+    def test_cost_and_cooldown(self, views):
+        planner = Planner(2.,10.)
+        mask = np.ones((70,70),bool)
+        mask[0:50,31] = False
+        start, near_wall, open_goal = (10,28),(10,35),(10,12)
+        views.return_value = [(near_wall,1000),(open_goal,1000)]
+        planner.choose(self.grid,mask,start,0.)
+        self.assertEqual(planner.target,open_goal)
+        planner.fail(1.,open_goal)
+        views.return_value = [(open_goal,1000)]
+        self.assertEqual(planner.choose(self.grid,mask,start,2.),('cooldown',None))
+        self.assertEqual(planner.choose(self.grid,mask,start,12.)[0],'selected')
+        self.assertEqual(planner.choose(self.grid,mask,open_goal,13.),('empty',None))
+
+
+if __name__=='__main__':
+    unittest.main()

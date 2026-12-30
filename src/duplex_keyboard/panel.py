@@ -8,10 +8,13 @@ import time
 import numpy as np
 from python_qt_binding import QtCore as C, QtGui as G, QtWidgets as W
 import rospy
+from nav_msgs.msg import Odometry
 from sensor_msgs.msg import Joy
 from std_msgs.msg import String
 
 from src.duplex_route.planner import Grid
+from src.nav_targets.ros1 import ODOM, read_odom
+from .scene import Renderer, CHASE, FPV, ORBIT, MAP, WIDTH, HEIGHT
 from .control import KEYS, STATUS
 
 Qt = C.Qt
@@ -35,20 +38,30 @@ class Panel(W.QWidget):
     def __init__(self):
         super().__init__()
         self.setWindowTitle('致艺楼  ·  手动飞行   |   SUPER Indoor Nav')
-        self.resize(1120, 704)
-        self.setMinimumSize(840, 528)
+        self.resize(1200, 744)
+        self.setMinimumSize(840, 522)
         self.setFocusPolicy(Qt.StrongFocus)
         self.grid = Grid()
         self.keys = set()
         self.stop_pending = False
         self.last = (0., None)
         self.trail = deque(maxlen=1800)
+        self.mode = CHASE
+        self.orbit = (0., .4, 1.75)
+        self.drag = None
+        self.show_trail = True
+        self.renderer = Renderer(self.grid)
+        self.pose = None
+        self.odom_sub = rospy.Subscriber(ODOM, Odometry, self.odometry, queue_size=1)
         self.pub = rospy.Publisher(KEYS, Joy, queue_size=1, tcp_nodelay=True)
         self.sub = rospy.Subscriber(STATUS, String, self.receive, queue_size=1)
         self.timer = C.QTimer(self)
         self.timer.timeout.connect(self.tick)
         self.timer.start(40)
-        self.zoom = 40
+        self.zoom = 20
+
+    def odometry(self, msg):
+        self.pose = (time.monotonic(), read_odom(msg))
 
     def receive(self, msg):
         self.last = (time.monotonic(), json.loads(msg.data))
@@ -80,13 +93,53 @@ class Panel(W.QWidget):
             if not self.trail or math.dist(self.trail[-1], xyz) >= .025:
                 self.trail.append(xyz)
         self.send()
+        pose = self.pose
+        if pose and self.active() and time.monotonic()-pose[0] < .35:
+            o = pose[1]
+            self.renderer.request = ((o.x,o.y,o.z), o.yaw, self.mode, self.orbit)
+        else:
+            self.renderer.request = None
         self.update()
+
+    def set_view(self, mode):
+        if mode == ORBIT and self.last[1]:
+            self.orbit = (self.last[1]['yaw']-.52, .38, 1.85)
+        self.mode = mode
+        self.drag = None
+
+    def mousePressEvent(self, event):
+        scale = min(self.width()/1200., self.height()/744.)
+        x = (event.x()-self.width()/2)/scale+600
+        y = (event.y()-self.height()/2)/scale+372
+        if 248 <= x < 848 and 17 <= y < 62:
+            self.set_view(int((x-248)//150)+1)
+        elif self.mode == ORBIT and 24 <= x < 856 and 88 <= y < 600:
+            self.drag = event.pos()
+
+    def mouseMoveEvent(self, event):
+        if self.drag is not None and self.mode == ORBIT:
+            d = event.pos()-self.drag
+            self.drag = event.pos()
+            yaw, pitch, radius = self.orbit
+            self.orbit = (yaw-d.x()*.009, max(-.9, min(1.35, pitch+d.y()*.007)), radius)
+
+    def mouseReleaseEvent(self, event):
+        self.drag = None
+
+    def wheelEvent(self, event):
+        if self.mode == ORBIT:
+            yaw, pitch, radius = self.orbit
+            self.orbit = (yaw,pitch,max(.7,min(7.,radius-event.angleDelta().y()/500.)))
 
     def keyPressEvent(self, e):
         if e.isAutoRepeat():
             return
         if e.key() == Qt.Key_Escape:
             self.close()
+        elif Qt.Key_1 <= e.key() <= Qt.Key_4:
+            self.set_view(e.key()-Qt.Key_0)
+        elif e.key() == Qt.Key_T:
+            self.show_trail = not self.show_trail
         elif e.key() == Qt.Key_M:
             self.zoom = 20 if self.zoom == 40 else 40
         elif e.key() in LOOKUP:
@@ -105,6 +158,7 @@ class Panel(W.QWidget):
 
     def focusOutEvent(self, event):
         self.keys.clear()
+        self.drag = None
         self.send()
         super().focusOutEvent(event)
 
@@ -112,14 +166,16 @@ class Panel(W.QWidget):
         self.timer.stop()
         self.keys.clear()
         self.send()
+        self.odom_sub.unregister()
+        self.renderer.close()
         event.accept()
 
     def paintEvent(self, event):
         p = G.QPainter(self)
         p.setRenderHint(G.QPainter.Antialiasing)
         p.fillRect(self.rect(), G.QColor('#081420'))
-        scale = min(self.width()/1120., self.height()/704.)
-        p.translate((self.width()-1120*scale)/2, (self.height()-704*scale)/2)
+        scale = min(self.width()/1200., self.height()/744.)
+        p.translate((self.width()-1200*scale)/2, (self.height()-744*scale)/2)
         p.scale(scale, scale)
 
         def box(x, y, w, h, bg, radius=12):
@@ -139,87 +195,130 @@ class Panel(W.QWidget):
         state = data['state'] if self.active() else 'offline'
         color = (RED if state in ('estop', 'odom') else
                  ACCENT if state in ('hover', 'flying', 'reset') else AMBER)
-        box(30, 26, 5, 32, ACCENT, 2)
-        label(50, 23, 306, '致艺楼   /   手动飞行', 24, TEXT, True)
-        label(335, 25, 400, 'DUPLEX     ·     ROS 1     /     PERFECT DRONE', 14, MUTED, True)
-        box(903, 20, 187, 43, '#162d40')
-        label(903, 23, 187, '●   '+NAMES[state], 17, color, True, Qt.AlignCenter)
-        box(30, 84, 708, 472, '#102334')
-        label(50, 92, 290, '人工扫描图   /   当前高度切片', 16, TEXT, True)
-        label(340, 92, 376, '北 ↑     ·     M 切换缩放     ·     0.10 m 栅格', 14, MUTED, False, Qt.AlignRight)
-        if data:
-            x, y, z = data['xyz']
-            yaw = data['yaw']
-            ix, iy, iz = np.floor((data['xyz']-self.grid.origin)/.1).astype(int)
-            # Render only the visible slice; unknown stays dark outside map bounds.
-            step = self.zoom // 10
-            a, b = 336//step, 184//step
-            x0, x1 = max(0, ix-a), min(1000, ix+a)
-            y0, y1 = max(0, iy-b), min(700, iy+b)
+        box(24, 24, 5, 32, ACCENT, 2)
+        label(43, 21, 205, '致艺楼  /  手动飞行', 20, TEXT, True)
+        box(248, 16, 600, 47, '#112637')
+        for idx, title in enumerate(('第三人称', '第一人称', '环绕观察', '俯视地图')):
+            x0 = 248+150*idx
+            active = self.mode == idx+1
+            if active:
+                box(x0+3, 19, 144, 41, '#185046', 9)
+            label(x0, 21, 150, f'{idx+1}   {title}', 16, ACCENT if active else MUTED,
+                  active, Qt.AlignCenter)
+        label(883, 21, 122, 'DUPLEX   /   01', 14, MUTED, True)
+        box(1001, 19, 175, 41, '#162d40')
+        label(1001, 21, 175, '●   '+NAMES[state], 16, color, True, Qt.AlignCenter)
+
+        def map_view(left, top, w, h, step):
+            x,y,z = data['xyz']
+            ix, iy, iz = np.floor((data['xyz']-self.grid.origin)/self.grid.step).astype(int)
+            a, b = w//(2*step), h//(2*step)
+            nz, ny, nx = self.grid.cells.shape
+            x0, x1 = max(0, ix-a), min(nx, ix+a)
+            y0, y1 = max(0, iy-b), min(ny, iy+b)
+            if not 0<=iz<nz or x0>=x1 or y0>=y1:
+                return
             cells = np.zeros((2*b, 2*a), dtype=np.uint8)
             cells[y0-iy+b:y1-iy+b, x0-ix+a:x1-ix+a] = self.grid.cells[iz, y0:y1, x0:x1]
-            pixels = np.array([[7, 20, 33], [33, 64, 83], [170, 202, 219]], np.uint8)[cells[::-1]]
+            pixels = np.array([[7,20,33],[34,67,87],[170,202,219]],np.uint8)[cells[::-1]]
             image = G.QImage(pixels.data, 2*a, 2*b, 6*a, G.QImage.Format_RGB888)
             p.save()
-            p.setClipRect(48, 135, 672, 368)
-            p.drawImage(C.QRectF(48, 135, 672, 368), image)
-            cx = 384 + (x - (self.grid.origin[0]+.1*ix))*self.zoom
-            cy = 319 - (y - (self.grid.origin[1]+.1*iy))*self.zoom
-            p.setPen(G.QPen(G.QColor('#426279'), .7))
-            for k in range(-18, 19, 2):
-                p.drawLine(C.QLineF(cx+k*self.zoom, 135, cx+k*self.zoom, 503))
-                p.drawLine(C.QLineF(48, cy+k*self.zoom, 720, cy+k*self.zoom))
-            path = G.QPainterPath()
-            for i, (tx, ty, _) in enumerate(self.trail):
-                (path.moveTo if not i else path.lineTo)(cx+(tx-x)*self.zoom, cy-(ty-y)*self.zoom)
-            p.setPen(G.QPen(G.QColor(AMBER), 3))
-            p.setBrush(Qt.NoBrush)
-            p.drawPath(path)
-            p.translate(cx, cy)
-            p.rotate(-math.degrees(yaw))
-            p.setPen(G.QPen(G.QColor('#091922'), 2))
+            p.setClipRect(left, top, w, h)
+            p.drawImage(C.QRectF(left,top,w,h), image)
+            zoom = step/self.grid.step
+            cx = left+w/2+(x-(self.grid.origin[0]+self.grid.step*ix))*zoom
+            cy = top+h/2-(y-(self.grid.origin[1]+self.grid.step*iy))*zoom
+            p.setPen(G.QPen(G.QColor('#456279'), .65))
+            for k in range(-24,25,2):
+                p.drawLine(C.QLineF(cx+k*zoom,top,cx+k*zoom,top+h))
+                p.drawLine(C.QLineF(left,cy+k*zoom,left+w,cy+k*zoom))
+            if self.show_trail:
+                path = G.QPainterPath()
+                for i,(tx,ty,_) in enumerate(self.trail):
+                    (path.moveTo if not i else path.lineTo)(cx+(tx-x)*zoom,cy-(ty-y)*zoom)
+                p.setPen(G.QPen(G.QColor(AMBER), 3))
+                p.setBrush(Qt.NoBrush)
+                p.drawPath(path)
+            p.translate(cx,cy)
+            p.rotate(-math.degrees(data['yaw']))
+            p.setPen(G.QPen(G.QColor('#091922'),2))
             p.setBrush(G.QColor(ACCENT))
-            p.drawPolygon(G.QPolygonF([C.QPointF(i, j) for i,j in [(18, 0), (-12, -11), (-6, 0), (-12, 11)]]))
+            p.drawPolygon(G.QPolygonF([C.QPointF(i,j) for i,j in [(14,0),(-10,-9),(-5,0),(-10,9)]]))
             p.restore()
+
+        box(24, 82, 832, 516, '#102334')
+        box(872, 82, 304, 251, '#102334')
+        label(890, 88, 190, '小地图   ·   北 ↑', 15, TEXT, True)
+        label(1010, 88, 148, 'M  缩放   T  轨迹', 13, MUTED, False, Qt.AlignRight)
+        frame = self.renderer.frame
+        if data:
+            map_view(880, 125, 288, 176, self.zoom//10)
+        label(890, 298, 136, '▲  机头', 13, ACCENT)
+        label(1008, 298, 150, '━  航迹' if self.show_trail else '轨迹已隐藏',
+              13, AMBER, False, Qt.AlignRight)
+        if data and (self.mode == MAP or self.renderer.error):
+            map_view(24,84,832,512,self.zoom//5)
+            if self.renderer.error:
+                box(44, 102, 345, 39, '#132a39')
+                label(56,103,330,'三维不可用，已切回地图。请重新编译。',15,AMBER)
+        elif data and frame:
+            buffer, actual, stamp = frame
+            image = G.QImage(buffer.data, WIDTH, HEIGHT, 4*WIDTH, G.QImage.Format_RGBA8888)
+            p.drawImage(C.QRectF(24,84,WIDTH,HEIGHT),image.mirrored())
+            if actual == FPV:
+                p.setPen(G.QPen(G.QColor(255,255,255,210), 2))
+                for sign in [-1,1]:
+                    p.drawLine(440+sign*6,340,440+sign*16,340)
+                    p.drawLine(440,340+sign*6,440,340+sign*16)
+            caption = ''
+            if not self.active() or time.monotonic()-stamp>1.:
+                caption='画面更新中断，请松开按键'
+            elif actual == FPV and self.mode != FPV:
+                caption='靠近障碍，临时切为机载视角'
+            elif self.mode == ORBIT:
+                caption='鼠标拖动旋转  ·  滚轮调整距离'
+            if caption:
+                box(44,544,274,38,'#102334')
+                label(44,545,274,caption,15,TEXT,False,Qt.AlignCenter)
+        else:
+            label(24,320,832,'正在载入三维场景…',19,MUTED,True,Qt.AlignCenter)
+
+        if data:
+            x,y,z = data['xyz']
             speed = data['speed']
-            for j, (k, v) in enumerate([('X   /   m', f'{x:.2f}'), ('Y   /   m', f'{y:.2f}'),
-                                        ('高度   /   m', f'{z:.2f}'), ('航向角', f'{math.degrees(yaw):.0f}°'),
-                                        ('速度   /   m/s', '—' if speed is None else f'{speed:.2f}')]):
-                px = 30+j*143
-                box(px, 570, 136, 101, '#102334')
-                label(px+16, 578, 119, k, 14, MUTED)
-                label(px+16, 614, 119, v, 25, TEXT, True)
-        label(50, 510, 250, '▲  机头方向', 14, ACCENT)
-        label(178, 510, 194, '━  手动航迹', 14, AMBER)
-        label(350, 510, 370, '浅色为障碍   ·   深色为未知区', 14, MUTED, False, Qt.AlignRight)
-        box(756, 84, 334, 587, '#102334')
-        label(780, 100, 290, '键盘控制', 20, TEXT, True)
-        label(780, 140, 300, '按住移动，松开悬停。机头为前方。', 15, MUTED)
+            for j,(k,v) in enumerate([('X   /   m', f'{x:.2f}'), ('Y   /   m', f'{y:.2f}'),
+                                     ('高度   /   m', f'{z:.2f}'), ('航向角', f"{math.degrees(data['yaw']):.0f}°"),
+                                     ('速度   /   m/s', '—' if speed is None else f'{speed:.2f}')]):
+                px = 24+j*168
+                box(px,610,160,108,'#102334')
+                label(px+18,619,130,k,14,MUTED)
+                label(px+18,656,132,v,27,TEXT,True)
+        box(872,345,304,373,'#102334')
+        label(892,356,270,'按住移动，松开悬停',16,TEXT,True)
         rows = [('W','S','前进   /   后退'),('A','D','左移   /   右移'),
                 ('Q','E','左转   /   右转'),('R','F','上升   /   下降'),
                 ('Shift','','精细移动   ×0.3'),('Space','','急停并锁定'),('Enter','','原地复位')]
-        for i, (first, second, desc) in enumerate(rows):
-            top = 195+i*53
-            for j, key in enumerate((first,second)):
+        for i,(first,second,desc) in enumerate(rows):
+            top = 405+i*37
+            ink = RED if first == 'Space' else TEXT
+            for j,key in enumerate((first,second)):
                 if not key:
                     continue
-                wide = 99 if not second else 46
-                left = 780+j*53
+                wide = 92 if not second else 43
+                left = 892+j*49
                 down = key in self.keys
-                ink = RED if first == 'Space' else TEXT
-                box(left, top, wide, 39, ACCENT if down else '#253e53', 7)
-                label(left, top+1, wide, key, 16, '#081420' if down else ink, True, Qt.AlignCenter)
-            label(903, top+1, 174, desc, 16, ink)
+                box(left,top,wide,29,ACCENT if down else '#253e53',6)
+                label(left,top-4,wide,key,14,'#081420' if down else ink,True,Qt.AlignCenter)
+            label(1006,top-4,163,desc,15,ink)
         if state == 'estop':
             hint = '松开移动键，再按 Enter 解锁'
         elif state == 'blocked':
-            hint = '前方净空不足，请退回或转向'
+            hint = '净空不足，请退回或转向'
         elif not self.isActiveWindow():
             hint = '点击窗口后使用键盘'
         else:
-            hint = '限速 1.0 m/s    ·    机体坐标系'
-        label(780, 574, 300, hint, 15, color)
-        label(780, 616, 295, 'Esc  退出     /     手动独占模式', 14, MUTED)
+            hint = '限速 1.0 m/s    ·    Esc 退出'
+        label(892,666,268,hint,15,color)
         p.end()
 
 

@@ -61,13 +61,13 @@ for i in {1..90}; do
         if [[ ${1:-} == check ]]; then
             docker exec "$name" bash /project/docker/nav.sh exec bash -ec '
                 cd /project
-                exec xvfb-run -a python3 -Bu -m src.duplex_keyboard.check_sim'
+                exec env LP_NUM_THREADS=3 xvfb-run -a python3 -Bu -m src.duplex_keyboard.check_sim'
             exit 0
         fi
         docker exec "$name" ln -s "/tmp/host-x11/$socket" "/tmp/.X11-unix/$socket"
         docker exec -e DISPLAY="$display" "$name" bash /project/docker/nav.sh exec bash -ec '
             cd /project
-            exec python3 -Bu -m src.duplex_keyboard.panel'
+            exec env LP_NUM_THREADS=3 python3 -Bu -m src.duplex_keyboard.panel'
         exit 0
     fi
     if docker exec "$name" grep -qs Traceback /tmp/driver.log; then break; fi

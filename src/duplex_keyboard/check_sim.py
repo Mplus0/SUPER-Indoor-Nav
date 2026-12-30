@@ -9,6 +9,7 @@ import rospy
 
 from src.nav_targets.ros1 import read_odom, ODOM
 from .panel import Panel, Qt
+from .scene import CHASE, FPV, ORBIT, MAP
 
 
 def main():
@@ -36,14 +37,38 @@ def main():
             raise RuntimeError('Expected %s, got %s' % (expected, data))
         return data['xyz']
 
+    def view(expected):
+        deadline = time.monotonic()+6
+        while time.monotonic() < deadline:
+            spin(.04)
+            if p.renderer.error:
+                raise RuntimeError(p.renderer.error)
+            if p.mode != expected:
+                raise RuntimeError('Unexpected camera selection')
+            if expected == MAP:
+                return
+            frame = p.renderer.frame
+            if frame and frame[1] == expected and frame[0][::10,::10,:3].std() > 8:
+                return
+        raise RuntimeError('No valid frame from selected view')
+
     try:
         spin(1.2)
+        view(CHASE)
+        for code, mode in ((Qt.Key_3, ORBIT), (Qt.Key_4, MAP), (Qt.Key_1, CHASE)):
+            key(code)
+            key(code, False)
+            view(mode)
         start = status('hover')
         if not p.isActiveWindow() or math.dist(start, (3.26, 5.50, 1.35)) > .02:
             raise RuntimeError('Need active V101 test window at corridor spawn')
         key(Qt.Key_W)
-        spin(1.4)
+        spin(.65)
+        key(Qt.Key_2)
+        key(Qt.Key_2, False)
+        spin(.75)
         key(Qt.Key_W, False)
+        view(FPV)
         spin(.35)
         approach = status('hover')
         if not 1.0 < start[1]-approach[1] < 1.8:
@@ -53,6 +78,9 @@ def main():
         key(Qt.Key_Space)
         spin(.35)
         stop = status('estop')
+        key(Qt.Key_1)
+        key(Qt.Key_1, False)
+        view(CHASE)
         key(Qt.Key_Space, False)
         key(Qt.Key_Return)
         spin(.25)

@@ -52,7 +52,20 @@ if [[ -z "$DISPLAY" ]]; then
 fi
 mkdir -p src/SUPER/super_planner/log/{cmd_logs,replan_logs} src/SUPER/rog_map/log
 python3 /project/docker/configure.py
-glxinfo -B
+if [[ ${NAV_HEADLESS:-0} == 1 ]]; then
+  vgl=/project/outputs/virtualgl
+  export LD_LIBRARY_PATH="$vgl/usr/lib:$vgl/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH"
+  unset LIBGL_ALWAYS_SOFTWARE
+  if info=$("$vgl/opt/VirtualGL/bin/vglrun" -d egl0 glxinfo -B) &&
+      [[ $info == *"OpenGL vendor string: NVIDIA"* ]]; then
+    export NAV_RENDER_PREFIX="$vgl/opt/VirtualGL/bin/vglrun -d egl0"
+    echo "$info"
+  else
+    echo "NVIDIA EGL unavailable, falling back to software Xvfb." >&2
+    export LIBGL_ALWAYS_SOFTWARE=1
+  fi
+fi
+if [[ -z ${NAV_RENDER_PREFIX:-} ]]; then glxinfo -B; fi
 for pkg in quadrotor_msgs marsim_render perfect_drone_sim rog_map super_planner mission_planner; do
   rospack find "$pkg"
 done

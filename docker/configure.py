@@ -96,6 +96,10 @@ sensor.update(pcd_name=pcd.name, init_position=position,
 # preflight baseline remains unchanged unless explicitly requested.
 if os.environ.get('MARSIM_INF_POINTS') == '1':
     sensor['inf_point_en'] = True
+# The vertex shader uses downsample_res as the footprint of a rendered
+# point. The duplex PCD has 5 cm samples, independent of the 10 cm map.
+if os.environ.get('MARSIM_MATCH_VOXEL') == '1':
+    sensor['downsample_res'] = .05
 planner = yaml.safe_load((workspace/'super_planner/config/click_smooth_ros1.yaml').read_text())
 # The upstream FSM overrides incoming Z when click_height > -5.
 planner['fsm'].update(click_height=-6.0, click_goal_topic='/goal')

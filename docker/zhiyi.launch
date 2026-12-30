@@ -1,7 +1,8 @@
 <launch>
   <arg name="planner" default="true"/>
   <param name="use_sim_time" value="false" />
-  <node pkg="perfect_drone_sim" type="perfect_drone" name="perfect_drone" required="true" output="log">
+  <node pkg="perfect_drone_sim" type="perfect_drone" name="perfect_drone" required="true" output="log"
+        launch-prefix="$(optenv NAV_RENDER_PREFIX)">
     <param name="config_path" value="$(env NAV_RUN)/sim.yaml"/>
     <remap from="/global_pc" to="/debug/ground_truth"/>
   </node>

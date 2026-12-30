@@ -54,7 +54,9 @@ class Kernels:
             return np.ctypeslib.ndpointer(dtype=dtype, flags='C_CONTIGUOUS')
         byte, integer, real = map(array, (np.uint8, np.int32, np.float64))
         self.trace = lib.integrate
-        self.trace.argtypes = [byte, integer, real, real, ct.c_int]
+        self.trace.argtypes = [byte, integer, real, real, ct.c_int, byte, byte]
+        self.hits = np.zeros(SHAPE, np.uint8)
+        self.passes = np.zeros(SHAPE, np.uint8)
         self.search = lib.search_grid
         self.search.argtypes = [byte, ct.c_int, ct.c_int, ct.c_int, ct.c_int, integer, real]
 
@@ -70,7 +72,7 @@ class Kernels:
         with np.errstate(invalid='ignore'):
             good = np.all(np.abs(xyz)<1e4, axis=1)
         ends = np.ascontiguousarray((xyz[good]-ORIGIN)/R)
-        return self.trace(grid, SIZE, eye, ends, len(ends))
+        return self.trace(grid, SIZE, eye, ends, len(ends), self.hits, self.passes)
 
     def astar(self, mask, start, target):
         h, w = mask.shape

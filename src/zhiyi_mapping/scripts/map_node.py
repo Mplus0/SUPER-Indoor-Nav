@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from collections import deque
+import json
 from pathlib import Path
 from threading import Lock
 
@@ -9,7 +10,7 @@ from nav_msgs.msg import Odometry
 from sensor_msgs.msg import PointCloud2, PointField
 from std_srvs.srv import Trigger, TriggerResponse
 
-from zhiyi_mapping.grid import Kernels, ORIGIN, R, SHAPE, SIZE, load_grid, save_grid
+from zhiyi_mapping.grid import Kernels, OCCUPIED, ORIGIN, R, SHAPE, SIZE, load_grid, save_grid
 from zhiyi_mapping.srv import Snapshot, SnapshotResponse
 
 
@@ -28,6 +29,8 @@ class Mapper:
         self.lock, self.disk, self.history = Lock(), Lock(), Lock()
         self.grid = np.zeros(SHAPE, np.uint8)
         self.stamp = rospy.Time()
+        self.frames = 0
+        self.first_stamp = None
         self.kernel = Kernels()
         self.poses = deque(maxlen=1000)
         self.services = [rospy.Service('/zhiyi_map/'+name, kind, callback)
@@ -64,6 +67,9 @@ class Mapper:
         with self.lock:
             if msg.header.stamp > self.stamp and self.kernel.integrate(self.grid, eye, points):
                 self.stamp = msg.header.stamp
+                if not self.frames:
+                    self.first_stamp = t
+                self.frames += 1
 
     def snapshot(self, _):
         with self.lock:
@@ -75,9 +81,13 @@ class Mapper:
             with self.disk:
                 with self.lock:
                     grid, stamp = self.grid.copy(), self.stamp.to_sec()
+                    frames, start = self.frames, self.first_stamp
                 if not grid.any():
                     return TriggerResponse(False, 'Empty map')
                 save_grid(self.folder, grid, stamp)
+                stats = dict(integrated_frames=frames, first_stamp=start, last_stamp=stamp,
+                             integrated_hz=(frames-1)/(stamp-start) if frames>1 else None)
+                (self.folder/'observations.json').write_text(json.dumps(stats,indent=2)+'\n')
             return TriggerResponse(True, str(self.folder/'grid.npz'))
         except Exception as error:
             return TriggerResponse(False, str(error))
@@ -88,6 +98,10 @@ class Mapper:
                 grid = load_grid(self.folder/'grid.npz')
                 with self.lock:
                     self.grid, self.stamp = grid, rospy.Time()
+                    # v2 stores no evidence counts. Preserve pre-existing obstacles.
+                    self.frames, self.first_stamp = 0, None
+                    self.kernel.hits[:] = (grid == OCCUPIED) * np.uint8(3)
+                    self.kernel.passes.fill(0)
             return TriggerResponse(True, 'Loaded grid, observation clock reset')
         except Exception as error:
             return TriggerResponse(False, str(error))

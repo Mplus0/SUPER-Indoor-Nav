@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import json
 import math
+from collections import deque
 from pathlib import Path
 
 import numpy as np
@@ -11,6 +12,7 @@ from std_srvs.srv import Trigger
 
 from zhiyi_mapping.frontier import LEVELS, Planner, reachable, subgoal
 from zhiyi_mapping.grid import HOVER_Z, ORIGIN, R, SHAPE, SIZE, cells, centres
+from zhiyi_mapping.guide import Survey, duplex_guide
 from zhiyi_mapping.srv import Snapshot
 
 
@@ -29,6 +31,9 @@ class Explorer:
         if not .2 <= self.clearance <= .8:
             raise ValueError('Invalid clearance')
         self.planner = Planner(rospy.get_param('~gain_weight'), rospy.get_param('~cooldown'))
+        self.guide = deque(duplex_guide()) if rospy.get_param('~guided') else None
+        self.retries = 0
+        self.rolling = False
         self.odom = self.goal = self.begin = self.still = None
         self.last_scan = self.empty = 0
         self.state = None
@@ -48,12 +53,8 @@ class Explorer:
         self.events.write(record+'\n')
         rospy.loginfo(record)
 
-    def dispatch(self, route, pose):
-        cost, path = route
-        # Keep each command well inside SUPER's local sliding window.
-        self.step = subgoal(path)
-        self.goal = centres([self.step[1], self.step[0], LEVELS[self.level]])
-        self.goal[2] = HOVER_Z[self.level]
+    def dispatch(self, goal, pose, **details):
+        self.goal = goal
         msg = PoseStamped()
         msg.header.frame_id, msg.header.stamp = 'world', rospy.Time.now()
         msg.pose.position.x, msg.pose.position.y, msg.pose.position.z = self.goal
@@ -63,7 +64,31 @@ class Explorer:
         self.best = np.linalg.norm(self.goal-pose)
         self.sent = self.progress = rospy.get_time()
         self.still = None
-        self.log('goal', xyz=self.goal.tolist(), path_m=cost, target_yx=self.planner.target)
+        self.log('goal', xyz=self.goal.tolist(), **details)
+
+    def guided_step(self, grid, pose):
+        self.rolling = False
+        while self.guide:
+            item = self.guide[0]
+            if isinstance(item, Survey):
+                goal = item.select(grid,pose)
+                if goal is None:
+                    self.log('survey_end', region=item.name, views=len(item.visited))
+                    self.guide.popleft()
+                    continue
+                self.dispatch(goal,pose,region=item.name,view=len(item.visited))
+                return
+            delta = np.asarray(item)-pose
+            distance = np.linalg.norm(delta)
+            if distance < .24:
+                self.guide.popleft()
+                continue
+            # Long corridor legs exceed SUPER's local search box.
+            self.rolling = distance > 11.5
+            goal = pose+delta*(8./distance) if self.rolling else np.asarray(item)
+            self.dispatch(goal,pose,anchor=item)
+            return
+        return 'guide_complete'
 
     def tick(self):
         now = rospy.get_time()
@@ -77,38 +102,49 @@ class Explorer:
             self.level = int(np.argmin(np.abs(np.asarray(HOVER_Z)-pose[2])))
             if abs(pose[2]-HOVER_Z[self.level]) > .3:
                 raise RuntimeError('Start exploration at a duplex floor hover height')
+            if self.guide is not None and np.linalg.norm(pose-[-16.,3.48,1.35]) > .3:
+                raise RuntimeError('Guided exploration starts in the 1F lobby')
             self.begin = now
-            self.log('start', xyz=pose.tolist(), floor=self.level+1)
+            self.log('start', xyz=pose.tolist(), floor=self.level+1, guided=self.guide is not None)
         if now-self.begin >= self.timeout:
             return 'timeout'
         if self.goal is not None:
             distance = np.linalg.norm(self.goal-pose)
-            if distance < .25:
-                self.log('arrived')
+            if distance < (1.4 if self.rolling else .22):
+                self.log('advance' if self.rolling else 'arrived')
+                self.retries = 0
             elif distance < self.best-.12 and now-self.sent < 25:
                 self.progress, self.best = now, distance
                 return
             elif now-self.progress < self.stall and now-self.sent < 25:
                 return
             else:
-                self.planner.fail(now,self.step)
                 self.log('stalled', xyz=self.goal.tolist(), remaining_m=float(distance),
                          cause='segment_timeout' if now-self.sent>=25 else 'no_progress')
+                if self.guide is None:
+                    self.planner.fail(now,self.step)
+                elif not isinstance(self.guide[0], Survey):
+                    self.retries += 1
+                    if self.retries > 1:
+                        return 'anchor_blocked'
             self.goal = None
             self.still = None
             self.empty = 0
-        if speed > .08:
-            self.still = None
-            self.empty = 0
-            return
-        if self.still is None:
-            self.still = now
-            return
-        if now-self.still < .6:
-            return
+        # Guided legs can hand off on approach. Use a fresh observation, without
+        # requiring a stop between collinear corridor subgoals.
+        if self.guide is None or not self.last_scan:
+            if speed > .08:
+                self.still = None
+                self.empty = 0
+                return
+            if self.still is None:
+                self.still = now
+                return
+            if now-self.still < .15:
+                return
         snap = self.snapshot()
         stamp = snap.stamp.to_sec()
-        if stamp <= max(self.last_scan,self.still) or now-stamp > 3:
+        if stamp <= max(self.last_scan,self.still or 0.) or now-stamp > 3:
             return
         self.last_scan = stamp
         if (snap.frame!='world' or snap.resolution!=R or not np.array_equal(snap.origin, ORIGIN)
@@ -118,6 +154,8 @@ class Explorer:
         index = cells(pose)
         if not np.all((index>=0)&(index<SIZE)):
             return 'outside_grid'
+        if self.guide is not None:
+            return self.guided_step(grid,pose)
         start = (int(index[1]),int(index[0]))
         mask = reachable(grid,start,self.clearance,LEVELS[self.level])
         if mask is None:
@@ -142,7 +180,11 @@ class Explorer:
             self.state = status
         self.empty = self.empty+1 if status=='empty' else 0
         if route:
-            self.dispatch(route,current[1])
+            cost, path = route
+            self.step = subgoal(path)
+            goal = centres([self.step[1],self.step[0],LEVELS[self.level]])
+            goal[2] = HOVER_Z[self.level]
+            self.dispatch(goal,current[1],path_m=cost,target_yx=self.planner.target)
         elif self.empty>=3 and now-self.still>=2:
             return 'no_frontier'
 

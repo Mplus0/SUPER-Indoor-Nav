@@ -2,6 +2,33 @@
 
 从仓库根目录运行。默认采用 Python 3.8+ 标准库离线解析。只有显式指定 `--ros` 才会连接当前 Noetic 仿真并发布一次目标。命令行输出 JSON，`offline` 标明当前模式。
 
+## 交接用房间表与交互菜单
+
+按[团队房间接口](../../docs/rooms.md)先过滤场景，再匹配编号、中文名或别名。兼容全角、大小写、空格。只有唯一匹配时才交付 `point_id`、`floor`、`door_pose`、`goal_pose`。大厅没有门口点。位置为 world 系绝对米制坐标，yaw 零向为 +X，绕 +Z 逆时针为正，单位弧度。表版本取规范化 JSON 的 SHA-256 前 12 位，场景版本来自仓库地图清单。禁止将房间表用于自主探索。
+
+```bash
+python -m src.nav_targets --scene indoor --name 一号画室 --table scenes/zhiyi_rooms_sample.json
+python -m src.nav_targets --scene duplex --name 露台 --table scenes/zhiyi_rooms.json
+python -m src.nav_targets.interactive --scene indoor
+```
+
+菜单默认使用团队全表。选 1 输入四个数，选 2 输入房号、别名或当前列表的 `#序号`，选 3 刷新，选 0 退出。在已启动的 nav 容器内进入 `/project`，可执行以下命令。ROS 模式下按回车直接发送，当前入口只发布最终悬停点。门口位姿留给上层规划决策，不自动在门槛停留。超时结束监测，未撤回已发送的目标。
+
+```bash
+python3 -B -m src.nav_targets.interactive --ros --radius 0.30 --hold 1 --timeout 30 --max-gap 0.5
+```
+
+## 单独复跑已知场景实验
+
+从仓库根目录依次运行，不与其他使用同一工作卷的仿真并行。脚本为每例单独设置出生点。测试表只用于已知场景目标验收。默认膨胀步数 3，限速 1.5 m/s，窄门与上楼用 1.0 m/s。判定保持 1 秒、半径 0.30 米、最大帧间隔 0.5 秒，每段限时 24 秒。超时对照例用 1.2 秒，墙体目标用 10 秒。记录在卷内 `/ws/target-runs/<用例>/`，重跑前导出原有记录。
+
+```bash
+docker compose run --rm -T -e SCENE=indoor nav exec python3 -B /project/src/nav_targets/tests/flight_suite.py art
+docker compose run --rm -T -e SCENE=duplex nav exec python3 -B /project/src/nav_targets/tests/flight_suite.py stairs
+```
+
+单层可选 `art vocal music lobby corridor direct between staged timeout blocked`，双层可选 `stairs upper`。其中 corridor、staged、stairs 是分段测试，其余仅发送单个目标。按 `result.json` 的 `verified` 判定整例到达。超时只说明限时内未达到条件，不能证明目标不可达。自动规划和执行仍由 SUPER 完成。
+
 ## 核对同一个目标
 
 ```sh

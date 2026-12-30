@@ -2,7 +2,6 @@
 
 import argparse
 import json
-import os
 import subprocess
 import sys
 from dataclasses import asdict
@@ -23,7 +22,7 @@ def parse_args(argv):
         prog="python -m src.nav_targets.interactive", allow_abbrev=False,
         description="连续输入坐标或名称。默认离线，只有 --ros 会向仿真发送目标。")
     parser.add_argument("--table", type=Path, default=ROOMS, help="默认使用团队房间表")
-    parser.add_argument("--scene", choices=["indoor", "duplex"], default=os.getenv("SCENE","indoor"))
+    parser.add_argument("--scene", choices=["duplex"], default="duplex")
     parser.add_argument("--ros", action="store_true", help="在当前 Noetic 仿真内逐个发送目标")
     parser.add_argument("--radius", type=float, help="位置误差上限（米）")
     parser.add_argument("--hold", type=float, help="连续保持时长（秒）")
@@ -73,7 +72,7 @@ def list_places(path, scene):
         return None
 
 
-def parse_request(mode, raw, table, scene="indoor"):
+def parse_request(mode, raw, table, scene="duplex"):
     if mode == "1":
         fields = raw.replace("，", " ").replace(",", " ").split()
         try:

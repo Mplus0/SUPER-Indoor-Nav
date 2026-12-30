@@ -7,7 +7,7 @@ import sys
 
 import numpy as np
 
-from indoor_truth import ROOT, SCENES, catalog, read_json, truth
+from duplex_truth import ROOT, SCENES, catalog, read_json, truth
 
 RADIUS = .45
 VOCAL = {f'V10{i}' for i in range(1,5)}
@@ -136,9 +136,9 @@ def vocal_passage(cloud, item, width, resolution, steps):
                 nominal_envelope_margin_per_side_m=round(width/2-RADIUS,6))
 
 
-def check(scene, resolution, steps):
-    items, doors = catalog(scene)
-    points, digest = truth(scene)
+def check(resolution, steps):
+    items, doors = catalog()
+    points, digest = truth()
     cloud = Cloud(points)
     count = len(points)
     del points
@@ -146,7 +146,7 @@ def check(scene, resolution, steps):
     for code, item in items.items():
         path = approach(item)
         base, ceiling = (0.,2.94) if item['floor']==1 else (3.744,7.044)
-        # Use the indoor vertical band also on the terrace to stay within the virtual map.
+        # Use the upper floor vertical band also on the terrace to stay within the virtual map.
         height_ok = bool(np.all((path[:,2]>base+RADIUS) & (path[:,2]<ceiling-RADIUS)))
         if code in doors:
             height_ok &= path[-2,2]+RADIUS < base+(2.22 if item['floor']==1 else 2.34)
@@ -173,7 +173,7 @@ def check(scene, resolution, steps):
 def main():
     res, steps = inflation_config()
     digests = fixture()
-    result = {s:check(s,res,steps) for s in ('indoor','duplex')}
+    result = {'duplex':check(res,steps)}
     risk = ('V101–V104 门宽 1.02 m。半径 0.45 m 的包络居中时单侧名义余量 0.06 m。'
             f'单侧膨胀 {res*steps:.2f} m 后名义通道宽 {1.02-2*res*steps:.2f} m。'
             '栅格量化和跟踪误差可能卡门。优先保留默认膨胀，沿门中心线低速验证。'

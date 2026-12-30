@@ -1,0 +1,10 @@
+{
+  "version": "duplex-check-v1",
+  "usage": "双层场景首层短距离联调测试点，依据 scripts/DUPLEX.md。仅适用于本仓库仿真，不代表正式语义点表。",
+  "map_version": "280bb3be1b333af92f28baed86af98616e17912a24d9be9962ed491dce294e2e",
+  "coordinate_frame": "world",
+  "units": {"x": "m", "y": "m", "z": "m", "yaw": "rad"},
+  "points": [
+    {"id": "TEST01", "name": "门厅短航段测试点", "x": -16.0, "y": 4.68, "z": 1.35, "yaw": 1.5707963}
+  ]
+}

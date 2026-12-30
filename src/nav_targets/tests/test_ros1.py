@@ -5,7 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace as Box
 
 from src.nav_targets import ArrivalMonitor, Pose, Target, resolve_target
-from src.nav_targets.ros1 import check_graph, check_target, execute, goal_message, read_odom
+from src.nav_targets.ros1 import check_graph, check_target, execute, goal_blocked, goal_message, read_odom
 
 ROOT = Path(__file__).resolve().parents[1]
 DIGEST = (ROOT.parents[1] / "docker/maps.sha256").read_text().split()[0]
@@ -16,6 +16,12 @@ def message():
 
 
 class RosAdapterTests(unittest.TestCase):
+    def test_inflated_wall_is_not_a_goal_on_the_same_floor(self):
+        wall = [(-12.05, 7.35, 1.35)]
+        self.assertTrue(goal_blocked(Pose(-12, 7.3, 1.35, 0), wall))
+        self.assertFalse(goal_blocked(Pose(-12, 7.3, 5.094, 0), wall))
+        self.assertFalse(goal_blocked(Pose(-12, 7.1, 1.35, 0), wall))
+
     def test_round_trip(self):
         for yaw in (-math.pi, -1.2, 0, 1.3, math.pi):
             pose = Pose(-16, 4.68, 1.35, yaw)
@@ -44,15 +50,15 @@ class RosAdapterTests(unittest.TestCase):
 
     def test_fixture_and_scene_checks(self):
         request = dict(kind="name", name="门厅短航段测试点")
-        table = json.loads((ROOT / "examples/indoor_check.json").read_text(encoding="utf-8"))
+        table = json.loads((ROOT / "examples/duplex_check.json").read_text(encoding="utf-8"))
         named = resolve_target(request, table)
-        check_target(named, "indoor", DIGEST)
+        check_target(named, "duplex", DIGEST)
         coord = resolve_target(dict(kind="coord", x=-16, y=4.68, z=1.35, yaw=1.5707963))
         self.assertEqual(named.pose, coord.pose)
         for bad in [dict(map_version="待确认"), dict(map_version="0" * 64),
                     dict(coordinate_frame="map")]:
             with self.assertRaises(ValueError):
-                check_target(resolve_target(request, dict(table, **bad)), "indoor", DIGEST)
+                check_target(resolve_target(request, dict(table, **bad)), "duplex", DIGEST)
         with self.assertRaises(RuntimeError):
             check_target(coord, "unknown", DIGEST)
 
@@ -60,13 +66,12 @@ class RosAdapterTests(unittest.TestCase):
         table = json.loads((ROOT / "examples/points.json").read_text(encoding="utf-8"))
         target = resolve_target(dict(kind="name", name="云纸展厅"), table)
         with self.assertRaises(ValueError):
-            check_target(target, "indoor", DIGEST)
+            check_target(target, "duplex", DIGEST)
 
-    def test_indoor_fixed_z_only(self):
+    def test_duplex_preserves_height(self):
         target = resolve_target(dict(kind="coord", x=-16, y=4.68, z=4, yaw=0))
-        with self.assertRaises(ValueError):
-            check_target(target, "indoor", DIGEST)
-        check_target(target, "duplex", "f" * 64)
+        check_target(target, "duplex", DIGEST)
+        self.assertEqual(target.pose.z, 4)
 
     def test_burst_preserves_brief_excursion_and_ignores_old_frames(self):
         class Stamp(float):

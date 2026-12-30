@@ -9,8 +9,8 @@ from geometry_msgs.msg import PoseStamped
 from nav_msgs.msg import Odometry
 from std_srvs.srv import Trigger
 
-from zhiyi_mapping.frontier import Planner, reachable, subgoal
-from zhiyi_mapping.grid import ORIGIN, R, SHAPE, SIZE, START, cells, centres
+from zhiyi_mapping.frontier import LEVELS, Planner, reachable, subgoal
+from zhiyi_mapping.grid import HOVER_Z, ORIGIN, R, SHAPE, SIZE, cells, centres
 from zhiyi_mapping.srv import Snapshot
 
 
@@ -52,7 +52,8 @@ class Explorer:
         cost, path = route
         # Keep each command well inside SUPER's local sliding window.
         self.step = subgoal(path)
-        self.goal = centres([self.step[1], self.step[0], cells(START)[2]])
+        self.goal = centres([self.step[1], self.step[0], LEVELS[self.level]])
+        self.goal[2] = HOVER_Z[self.level]
         msg = PoseStamped()
         msg.header.frame_id, msg.header.stamp = 'world', rospy.Time.now()
         msg.pose.position.x, msg.pose.position.y, msg.pose.position.z = self.goal
@@ -73,10 +74,11 @@ class Explorer:
             return
         _, pose, speed = odom
         if self.begin is None:
-            if np.linalg.norm(pose-START) > .3:
-                raise RuntimeError('Reset simulator to the indoor start before exploration')
+            self.level = int(np.argmin(np.abs(np.asarray(HOVER_Z)-pose[2])))
+            if abs(pose[2]-HOVER_Z[self.level]) > .3:
+                raise RuntimeError('Start exploration at a duplex floor hover height')
             self.begin = now
-            self.log('start', xyz=pose.tolist())
+            self.log('start', xyz=pose.tolist(), floor=self.level+1)
         if now-self.begin >= self.timeout:
             return 'timeout'
         if self.goal is not None:
@@ -117,12 +119,15 @@ class Explorer:
         if not np.all((index>=0)&(index<SIZE)):
             return 'outside_grid'
         start = (int(index[1]),int(index[0]))
-        mask = reachable(grid,start,self.clearance)
+        mask = reachable(grid,start,self.clearance,LEVELS[self.level])
         if mask is None:
             self.empty = 0
             rospy.logwarn_throttle(5,'Current cell lacks observed clearance')
+            if now-self.still >= self.stall:
+                self.log('stalled', xyz=pose.tolist(), cause='no_clearance')
+                return 'no_clearance'
             return
-        status, route = self.planner.choose(grid,mask,start,now)
+        status, route = self.planner.choose(grid,mask,start,now,LEVELS[self.level])
         current = self.odom
         finished = rospy.get_time()
         if finished-self.begin>=self.timeout:

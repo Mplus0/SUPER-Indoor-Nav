@@ -4,7 +4,7 @@
 
 ## 项目背景与目标
 
-`SUPER-Indoor-Nav` 是面向教学楼室内无 GPS 复杂空间的无人机仿真项目，以**深圳大学致艺楼（白色洞洞楼）**单层与双层室内三维场景为验证载体，基于开源无人机规划框架 **SUPER**（集成 **ROG-Map** 与 **MARSIM / Perfect Drone**）开展：
+`SUPER-Indoor-Nav` 是面向教学楼室内无 GPS 复杂空间的无人机仿真项目，以**深圳大学致艺楼（白色洞洞楼）**双层室内三维场景为验证载体，基于开源无人机规划框架 **SUPER**（集成 **ROG-Map** 与 **MARSIM / Perfect Drone**）开展：
 
 - 未知室内环境的自主探索与持久化三维建图；
 - 基于已建地图的跨房间、跨楼层精准导航（涵盖窄门、桌椅、双内梯与室外露台衔接）；
@@ -19,33 +19,35 @@
 SUPER-Indoor-Nav/
 ├── docker/             # Dockerfile、运行时配置生成 (configure.py)、ROS 启动与 smoke 预检
 ├── scenes/             # 致艺楼 Blender 工程、OBJ/MTL、二进制 XYZ 点云 (Git LFS)、门表与参考环线
-├── scripts/            # 场景导出/重建/几何验收脚本、上游获取脚本与 preflight 预检入口
+├── scripts/            # 场景导出/重建/几何验收脚本与 preflight 预检入口
+├── third_party/SUPER/  # 内置 SUPER 的六个 ROS 包、版本选择脚本与基线提交号
 ├── src/                # 团队自研 ROS 1 Catkin 功能包（宿主机编辑，容器内软链至 /ws/src/indoor_nav）
-├── previews/           # 单层 (indoor.html) 与双层 (duplex.html) 交互式渲染导览
+├── previews/           # 双层 (duplex.html) 交互式渲染导览
 ├── docs/               # 环境文档 (docker.md)、任务书 (mission.md) 与项目方案 (project_proposal.md)
 ├── compose.yaml        # 默认仿真与构建编排（另有 compose.x11.yaml、compose.nvidia.yaml）
 └── README.md
 ```
 
-外部依赖 **SUPER** 位于独立工作树（默认 `../Intelligent_Unmanned_System/SUPER`，可通过 `.env` 中的 `SUPER_SRC` 指定），以只读方式挂载到容器 `/upstream`。编译产物、运行时配置与日志存放在 Docker 命名卷 `/ws` 中。
+**SUPER** 源码位于 `third_party/SUPER/`，基线提交号见该目录的 `REVISION`。项目只读挂载到容器 `/project`，构建时将 SUPER 复制到 `/ws/src/SUPER` 后选择 ROS 版本。编译产物、运行时配置与日志存放在 Docker 命名卷 `/ws` 中。
 
 ## 开发环境与常用命令
 
 宿主机无需安装 ROS，仅需 Docker 与 Compose 插件（大体积 `.pcd` 地图通过 Git LFS 拉取）：
 
 ```bash
-# 1. 拉取地图资产并核对校验值
+# 1. 拉取地图和 RViz 模型并核对地图校验值
 git lfs install --local
-git lfs pull --include="scenes/zhiyi_indoor.pcd,scenes/zhiyi_duplex.pcd"
+git lfs pull --include="scenes/zhiyi_duplex.pcd,third_party/SUPER/**/*.dae"
+sha256sum -c docker/maps.sha256
 
 # 2. 构建镜像与编译上游 6 个 ROS 包及 src/ 下团队包
 docker compose build nav
 docker compose run --rm -T nav build
 
-# 3. 执行单层/双层构建与静态预检
-./scripts/preflight.sh indoor duplex
+# 3. 执行双层构建与静态预检
+./scripts/preflight.sh
 
-# 4. 启动仿真容器并进入交互终端（默认 SCENE=indoor，可切换为 duplex）
+# 4. 启动仿真容器并进入交互终端（唯一场景为 duplex）
 docker compose up -d nav
 docker compose exec nav bash
 
@@ -64,11 +66,10 @@ docker compose down
 
 | `SCENE` | 地图文件 | 几何概览 | 关键标高与参考数据 |
 | :--- | :--- | :--- | :--- |
-| `indoor` | `scenes/zhiyi_indoor.pcd` | 13 个房间（画室/琴房/声乐室/合奏厅），最窄声乐室门 `1.02 m` | 首层地面 `Z = 0`，吊顶 `2.94 m`，门表见 `scenes/zhiyi_indoor_doors.json` |
-| `duplex` | `scenes/zhiyi_duplex.pcd` | 18 个房间 + 东西双内梯 + 二楼平台 + 室外 21 级台阶 | 1F `Z = 0`，2F `Z = 3.744 m`，2F 吊顶 `7.044 m`，门表与参考环线见 `scenes/zhiyi_duplex_*.json` |
+| `duplex` | `scenes/zhiyi_duplex.pcd` | 18 个房间 + 东西双内梯 + 二楼平台 + 室外 21 级台阶 | 1F `Z = 0`，最窄门 `1.02 m`，2F `Z = 3.744 m`，2F 吊顶 `7.044 m`，门表与参考环线见 `scenes/zhiyi_duplex_*.json` |
 
 - 默认初始悬停点：`(-16.0, 3.48, 1.35)`，`yaw = π/2`（西翼入口展厅）。
-- 场景重建与几何静态校验脚本位于 `scripts/`（`verify_indoor.py`、`verify_duplex.py`、`build_indoor.sh`、`build_duplex.sh`）。
+- 场景重建与几何静态校验脚本位于 `scripts/`（`verify_duplex.py`、`build_duplex.sh`）。
 
 ## ROS 1 核心接口
 
@@ -88,10 +89,11 @@ docker compose down
 - **建图与探索设计**：`ROG-Map` 为局部滑窗地图（默认 `24 × 24 × 10 m`），自主探索与跨房间/跨楼层全局导航需独立维护可持久化的全局三维三态地图（记录空闲、占据、未知状态及分辨率、原点、坐标系）。在线探索逻辑应仅依赖实时里程计与局部雷达观测，门表、完整真值点云与参考环线仅用于几何核验、语义点表整理与离线评测。
 - **导航与安全控制**：手动控制模式通过 `planner:=false` 独立运行，需具备速度/高度限幅、输入超时悬停与急停；自动模式下由上层统一通过 `/goal` 下发子目标或三维目标，双层场景需提供明确的 `Z` 坐标。
 - **评测与复现**：离线评估基于 `rosbag`、保存地图与真值点云完成，实验记录应包含本仓库提交号、上游 `SUPER` 提交号、场景 SHA-256（`docker/maps.sha256`）、参数配置与宿主机运行环境。
+- **场景**：仅维护 `duplex`。一楼、二楼、楼梯和露台共用同一份点云、坐标系及门表，所有飞行目标保留 Z。
 
 ## 相关文档
 
 - 环境搭建、构建、RViz 与故障排查：[docs/docker.md](docs/docker.md)
 - 任务目标、接口约定与验收里程碑：[docs/mission.md](docs/mission.md)
 - 项目细化方案与后续拓展规划：[docs/project_proposal.md](docs/project_proposal.md)
-- 场景细节与重建说明：[scripts/INDOOR.md](scripts/INDOOR.md)、[scripts/DUPLEX.md](scripts/DUPLEX.md)
+- 场景细节与重建说明：[scripts/DUPLEX.md](scripts/DUPLEX.md)

@@ -1,5 +1,5 @@
-"""Build the editable teaching floor in Blender 4.5, in world metres."""
-import bpy, bmesh, math, sys, struct, json
+"""Build the duplex ground floor in memory from the original building OBJ."""
+import bpy, bmesh, math
 from pathlib import Path
 from mathutils import Vector
 from math import sin, cos, pi
@@ -7,7 +7,6 @@ from collections import defaultdict
 
 root = Path(__file__).resolve().parents[1]
 out = root/'scenes'
-tmp = Path(sys.argv[sys.argv.index('--')+1])
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.unit_settings.system='METRIC'
@@ -371,29 +370,6 @@ for (name,part),(verts,faces,colors) in groups.items():
     obj=bpy.data.objects.new(mesh.name,mesh)
     put(obj,name)
 
-# Export the actual triangle data used by Blender. Keep only the flight
-# storey, including the west entrance threshold, and exclude open scenery.
-def floor_mesh():
-    with (tmp/'floor.bin').open('wb') as stream:
-        count=0
-        for ob in scene.objects:
-            if ob.type!='MESH' or ob.name in ('zhiyi_ground','zhiyi_foliage'): continue
-            mesh=ob.data
-            mesh.calc_loop_triangles()
-            vs=[tuple(ob.matrix_world @ v.co) for v in mesh.vertices]
-            for t in mesh.loop_triangles:
-                poly=[vs[i] for i in t.vertices]
-                if ob.name.startswith('zhiyi_'):
-                    if min(p[2] for p in poly)>H or max(p[2] for p in poly)<-.03: continue
-                    for axis,limit,sign in [(0,-37.78,1),(0,33.69,-1),(1,-17.69,1),(1,22.57,-1),(2,-.03,1),(2,H,-1)]:
-                        if not poly: break
-                        poly,_=split(poly,axis,limit,sign)
-                elif min(p[2] for p in poly)>H+.0001: continue
-                for i in range(2,len(poly)):
-                    stream.write(struct.pack('<9f',*poly[0],*poly[i-1],*poly[i]))
-                    count+=1
-        print('Sample triangles',count,flush=True)
-
 scene.world=bpy.data.worlds.new('Daylight')
 scene.world.use_nodes=True
 scene.world.node_tree.nodes.get('Background').inputs[0].default_value=(.77,.87,1,1)
@@ -413,38 +389,5 @@ scene.render.resolution_y=800
 scene.render.resolution_percentage=100
 scene.view_settings.exposure=1.1
 scene.render.image_settings.file_format='PNG'
-views={
-    'corridor':((-10,5.15,1.49),(4.5,5.72,1.45),19),
-    'classroom':((-35.79,8.04,1.86),(-30.49,16.61,1.01),20),
-    'piano':((1.31,11.96,1.62),(4.08,16.61,1.02),25),
-    'vocal':((5.71,1.70,1.67),(3.04,-2.13,1.23),22),
-    'ensemble':((13.12,-5.26,1.89),(18.25,-14.15,1.05),20),
-    'lobby':((-16,-9.22,1.54),(-15,4.65,1.42),20)}
-for name,(a,b,lens) in views.items():
-    cam=bpy.data.cameras.new(name)
-    cam.lens=lens
-    ob=bpy.data.objects.new(name,cam)
-    ob.location=a
-    ob.rotation_euler=(Vector(b)-Vector(a)).to_track_quat('-Z','Y').to_euler()
-    put(ob,'90 Views')
-cam=bpy.data.cameras.new('plan')
-cam.type='ORTHO'
-cam.ortho_scale=76
-cam.clip_start=47.93
-ob=bpy.data.objects.new('plan',cam)
-ob.location=(-2,2.5,50)
-put(ob,'90 Views')
-scene.camera=bpy.data.objects['corridor']
 bpy.context.view_layer.update()
-floor_mesh()
-(out/'zhiyi_indoor_doors.json').write_text(json.dumps(doors,indent=2))
 bpy.ops.object.select_all(action='DESELECT')
-for area in bpy.context.screen.areas:
-    if area.type=='VIEW_3D':
-        area.spaces.active.region_3d.view_perspective='CAMERA'
-        area.spaces.active.overlay.show_overlays=False
-        area.spaces.active.shading.color_type='MATERIAL'
-        area.spaces.active.shading.show_cavity=True
-bpy.context.preferences.filepaths.save_version=0
-bpy.ops.file.pack_all()
-bpy.ops.wm.save_as_mainfile(filepath=str(out/'zhiyi_indoor.blend'),compress=True)

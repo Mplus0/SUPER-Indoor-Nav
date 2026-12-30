@@ -12,18 +12,22 @@ import rosgraph
 import rospy
 from geometry_msgs.msg import PoseStamped
 from nav_msgs.msg import Odometry
-from std_msgs.msg import Empty
+from sensor_msgs.msg import PointCloud2
+from sensor_msgs.point_cloud2 import create_cloud_xyz32
+from std_msgs.msg import Empty, Header
 
 GOAL = "/goal"
 ODOM = "/lidar_slam/odom"
 CMD = "/planning/pos_cmd"
-TABLE = Path("src/nav_targets/examples/indoor_check.json")
+TABLE = Path("src/nav_targets/examples/duplex_check.json")
 
 
 def fixture_fsm():
     # Stand-in only. No planning or control happens here.
     rospy.init_node("fsm_node")
     marker = rospy.Publisher(CMD, Empty, queue_size=1)
+    obstacles = rospy.Publisher("/fsm_node/rog_map/inf_occ", PointCloud2, queue_size=1, latch=True)
+    obstacles.publish(create_cloud_xyz32(Header(frame_id="world"), [(-12.05, 7.35, 1.35)]))
     echo = rospy.Publisher("/test/received", PoseStamped, queue_size=1)
     sub = rospy.Subscriber(GOAL, PoseStamped, echo.publish)
     rospy.spin()
@@ -85,13 +89,13 @@ if __name__ == "__main__":
     if os.environ.get("NAV_TEST_ISOLATED") != "1" or not Path("/.dockerenv").exists():
         sys.exit("Only run in the isolated test container")
     os.environ.update(ROS_IP="127.0.0.1", ROS_MASTER_URI="http://127.0.0.1:11429",
-                      SCENE="indoor")
+                      SCENE="duplex")
     if sys.argv[1:] == ["fixture"]:
         fixture_fsm()
         sys.exit(0)
     if rosgraph.is_master_online():
         sys.exit("Test port in use")
-    runtime = Path("/ws/run/indoor")
+    runtime = Path("/ws/run/duplex")
     runtime.mkdir(parents=True)
     (runtime / "source.sha256").write_text(json.loads(TABLE.read_text())["map_version"])
     core = subprocess.Popen(["roscore", "-p", "11429"], stdout=subprocess.DEVNULL)

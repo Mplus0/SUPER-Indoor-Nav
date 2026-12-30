@@ -16,7 +16,6 @@
     "LOBBY": {
       "id": "LOBBY",
       "scene": [
-        "indoor",
         "duplex"
       ],
       "name": "入口大厅",
@@ -39,7 +38,6 @@
     "A101": {
       "id": "A101",
       "scene": [
-        "indoor",
         "duplex"
       ],
       "name": "画室 A101",
@@ -73,7 +71,6 @@
     "M101": {
       "id": "M101",
       "scene": [
-        "indoor",
         "duplex"
       ],
       "name": "合奏厅",
@@ -106,7 +103,6 @@
     "V101": {
       "id": "V101",
       "scene": [
-        "indoor",
         "duplex"
       ],
       "name": "声乐室 V101",

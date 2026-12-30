@@ -33,13 +33,6 @@ yaw = override('INIT_YAW', 1.5707963)
 max_vel = override('MAX_VEL', 1.5)
 if max_vel <= 0:
     raise SystemExit('MAX_VEL must be positive (m/s)')
-if scene == 'indoor':
-    # Coarse first-floor footprint only, not an obstacle clearance test.
-    x, y = position['x'], position['y']
-    if not ((-36.836 <= x <= -4.636 and -10.42 <= y <= 21.62)
-            or (-.42 <= x <= 32.74 and -16.74 <= y <= 18.02)
-            or (-4.67 <= x <= -.37 and 3.6 <= y <= 7.4)):
-        raise SystemExit('INIT_X/INIT_Y outside indoor floor. Use SCENE=duplex for outdoor starts.')
 if not pcd.is_file():
     raise SystemExit(f'Expected {pcd}. Obtain the binary map from the team before starting.')
 with pcd.open('rb') as f:
@@ -104,14 +97,16 @@ sensor.update(pcd_name=pcd.name, init_position=position,
 if os.environ.get('MARSIM_INF_POINTS') == '1':
     sensor['inf_point_en'] = True
 planner = yaml.safe_load((workspace/'super_planner/config/click_smooth_ros1.yaml').read_text())
-dual = scene == 'duplex'
 # The upstream FSM overrides incoming Z when click_height > -5.
-planner['fsm'].update(click_height=-6.0 if dual else 1.35, click_goal_topic='/goal')
+planner['fsm'].update(click_height=-6.0, click_goal_topic='/goal')
 planner['traj_opt']['boundary'].update(max_vel=max_vel, max_acc=2.0)
-planner['astar']['map_voxel_num'] = [180,180,80]
+# Leave space for the 2.5 m A* boundary inset. In the duplex corridors,
+# replan through doorways before committing to the room behind the wall.
+planner['astar']['map_voxel_num'] = [200,200,80]
+planner['super_planner'].update(planning_horizon=3.0, receding_dis=1.5)
 grid = planner['rog_map']
-grid.update(load_pcd_en=False, map_size=[24,24,10], virtual_ground_height=-2.0 if dual else -.1,
-            virtual_ceil_height=7.1 if dual else 3., inflation_resolution=.1, inflation_step=3)
+grid.update(load_pcd_en=False, map_size=[24,24,10], virtual_ground_height=-2.0,
+            virtual_ceil_height=7.1, inflation_resolution=.1, inflation_step=3)
 # Keep the literal baseline above readable by the offline room checker.
 steps = override('INFLATION_STEP', grid['inflation_step'])
 height = grid['virtual_ceil_height'] - grid['virtual_ground_height']

@@ -16,13 +16,11 @@ FRAME = "world"
 
 
 def check_target(target, scene, digest):
-    if scene not in ("indoor", "duplex") or not re.fullmatch("[0-9a-f]{64}", digest):
+    if scene != "duplex" or not re.fullmatch("[0-9a-f]{64}", digest):
         raise RuntimeError("未识别运行场景或地图 SHA-256")
     if target.name is not None:
         if target.coordinate_frame != FRAME or target.map_version != digest:
             raise ValueError("名称点表必须使用 world 和当前场景的地图 SHA-256")
-    if scene == "indoor" and target.pose.z != 1.35:
-        raise ValueError("indoor 会覆盖 Z，仅接受高度 1.35 米")
 
 
 def goal_message(message, pose, stamp):
@@ -60,6 +58,12 @@ def check_graph(state, own_name):
     if set(publishers.get(GOAL, [])) - {own_name}:
         raise RuntimeError("已有其他目标发布者，拒绝抢占")
     return len(subscribers[GOAL])
+
+
+def goal_blocked(pose, points):
+    """The duplex inflated cloud contains the centres of 0.10 m cells."""
+    return any(abs(x-pose.x) <= .050001 and abs(y-pose.y) <= .050001
+               and abs(z-pose.z) <= .050001 for x,y,z in points)
 
 
 def execute(ros, master, pose_type, odom_type, monitor, output):
@@ -124,7 +128,7 @@ def execute(ros, master, pose_type, odom_type, monitor, output):
 def run_goal(target, settings, output):
     monitor = ArrivalMonitor(target, **settings)
     scene = os.environ.get("SCENE")
-    if scene not in ("indoor", "duplex"):
+    if scene != "duplex":
         raise RuntimeError("请在运行中的 nav 容器内执行，缺少有效 SCENE")
     try:
         digest = (Path("/ws/run") / scene / "source.sha256").read_text().strip()
@@ -137,6 +141,8 @@ def run_goal(target, settings, output):
         import rospy
         from geometry_msgs.msg import PoseStamped
         from nav_msgs.msg import Odometry
+        from sensor_msgs.msg import PointCloud2
+        from sensor_msgs.point_cloud2 import read_points
     except ImportError as exc:
         raise RuntimeError("请先加载 ROS 1 Noetic 环境") from exc
     if not rosgraph.is_master_online():
@@ -144,6 +150,13 @@ def run_goal(target, settings, output):
     try:
         rospy.init_node("nav_targets", anonymous=True, argv=["nav_targets"])
         master = rosgraph.Master(rospy.get_name())
+        cloud = rospy.wait_for_message("/fsm_node/rog_map/inf_occ", PointCloud2, timeout=6)
+        if cloud.header.frame_id != FRAME or not cloud.width:
+            raise RuntimeError("局部膨胀地图尚未就绪，未发布目标")
+        if goal_blocked(target.pose, read_points(cloud, ("x", "y", "z"), skip_nans=True)):
+            output.update(status="not_arrived", finished=True, blocked=True,
+                          reason="目标落在局部膨胀障碍内，未发布目标")
+            return
         execute(rospy, master, PoseStamped, Odometry, monitor, output)
     except (rospy.ROSException, rosgraph.MasterError, OSError, RuntimeError) as exc:
         if not output["published"]:

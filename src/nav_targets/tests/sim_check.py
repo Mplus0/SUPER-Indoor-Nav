@@ -1,4 +1,4 @@
-"""Run ONE indoor goal against a freshly started MARSIM + SUPER container."""
+"""Run ONE duplex goal against a freshly started MARSIM + SUPER container."""
 
 import argparse
 import json
@@ -47,7 +47,7 @@ def check(mode, launch):
         raise RuntimeError("unexpected initial position")
     inputs = {
         "coord": ["--coord", "-16", "4.68", "1.35", "1.5707963"],
-        "name": ["--name", "门厅短航段测试点", "--table", "src/nav_targets/examples/indoor_check.json"],
+        "name": ["--name", "门厅短航段测试点", "--table", "src/nav_targets/examples/duplex_check.json"],
     }
     command = [sys.executable, "-B", "-m", "src.nav_targets", "--ros", *inputs[mode],
                "--radius", "0.30", "--hold", "1", "--timeout", "30", "--max-gap", "0.5"]
@@ -93,8 +93,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=["coord", "name"])
     args = parser.parse_args()
-    if os.environ.get("SCENE") != "indoor" or rosgraph.is_master_online():
-        sys.exit("Use a fresh indoor container without an existing ROS master")
+    if os.environ.get("SCENE") != "duplex" or rosgraph.is_master_online():
+        sys.exit("Use a fresh duplex container without an existing ROS master")
     # Keep the X server alive until roslaunch has shut down all OpenGL clients.
     if not os.environ.get("DISPLAY"):
         os.execvp("xvfb-run", ["xvfb-run", "-a", sys.executable, "-B", __file__, args.mode])

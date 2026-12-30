@@ -71,7 +71,7 @@ def main(argv=None):
     group.add_argument("--name", help="点表中的地点全名")
     group.add_argument("--request", help="交接稿格式的单个 JSON 请求文件")
     parser.add_argument("--table", help="名称输入所需的 JSON 点表")
-    parser.add_argument("--scene", choices=["indoor", "duplex"], help="默认使用 SCENE 或 indoor")
+    parser.add_argument("--scene", choices=["duplex"], default="duplex")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--track", help="带相对时间的 JSON 位姿记录")
     mode.add_argument("--ros", action="store_true", help="连接当前 Noetic 仿真并发送一次目标")
@@ -93,8 +93,8 @@ def main(argv=None):
         table = None
         if isinstance(request, dict) and request.get("kind") == "name" and args.table:
             table = read_json(args.table)
-        scene = args.scene or os.environ.get("SCENE") or "indoor"
-        if args.ros and args.scene and args.scene != os.environ.get("SCENE"):
+        scene = args.scene
+        if args.ros and scene != os.environ.get("SCENE"):
             raise ValueError("指定场景与当前仿真不符")
         target = resolve_target(request, table, scene)
         output.update(request=request, target=asdict(target))

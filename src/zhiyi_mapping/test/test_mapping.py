@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from zhiyi_mapping.frontier import Planner, Z, reachable, viewpoints
+from zhiyi_mapping.frontier import Planner, LEVELS, reachable, viewpoints
 from zhiyi_mapping.grid import (FREE, OCCUPIED, UNKNOWN, R, SHAPE, Kernels,
                                 centres, load_grid, save_grid)
 
@@ -70,18 +70,35 @@ class MappingTests(unittest.TestCase):
         self.assertAlmostEqual(cost,2*math.sqrt(2)*R)
 
     def test_frontiers_respect_known_component_and_vertical_clearance(self):
+        z = LEVELS[0]
         volume = self.grid[:,:100,:120]
         volume[:,10:90,10:110] = FREE
-        volume[Z+1,:,60] = OCCUPIED
-        mask = reachable(volume,(45,30),.3)
+        volume[z+16,10:90,10:110] = OCCUPIED
+        volume[z+1,:,60] = OCCUPIED
+        mask = reachable(volume,(45,30),.3,z)
         self.assertFalse(mask[45,58])
         self.assertFalse(mask[45,80])
         self.assertFalse(mask[45,10])
-        candidates = viewpoints(volume,mask)
+        candidates = viewpoints(volume,mask,z)
         self.assertTrue(candidates)
         for goal,gain in candidates:
             self.assertTrue(mask[goal])
             self.assertGreater(gain,0)
+
+    def test_upper_clearance_boundary_and_open_air(self):
+        z = LEVELS[1]
+        volume = self.grid[:,:50,:60]
+        volume[z-6:z+7] = FREE
+        volume[z+16,:,:35] = OCCUPIED
+        volume[z,20,:35] = OCCUPIED
+        start = (23,15)
+        mask = reachable(volume,start,.3,z)
+        self.assertTrue(mask[start] and mask[24,15])
+        self.assertFalse(mask[23,16])
+        self.assertFalse(mask[30,48])
+        self.assertIsNone(reachable(volume,start,.3,LEVELS[0]))
+        self.assertIsNone(reachable(volume,(22,15),.3,z))
+        self.assertIsNone(reachable(volume,(30,48),.3,z))
 
     @patch('zhiyi_mapping.frontier.viewpoints')
     def test_cost_and_cooldown(self, views):
@@ -90,13 +107,13 @@ class MappingTests(unittest.TestCase):
         mask[0:50,31] = False
         start, near_wall, open_goal = (10,28),(10,35),(10,12)
         views.return_value = [(near_wall,1000),(open_goal,1000)]
-        planner.choose(self.grid,mask,start,0.)
+        planner.choose(self.grid,mask,start,0.,LEVELS[0])
         self.assertEqual(planner.target,open_goal)
         planner.fail(1.,open_goal)
         views.return_value = [(open_goal,1000)]
-        self.assertEqual(planner.choose(self.grid,mask,start,2.),('cooldown',None))
-        self.assertEqual(planner.choose(self.grid,mask,start,12.)[0],'selected')
-        self.assertEqual(planner.choose(self.grid,mask,open_goal,13.),('empty',None))
+        self.assertEqual(planner.choose(self.grid,mask,start,2.,LEVELS[0]),('cooldown',None))
+        self.assertEqual(planner.choose(self.grid,mask,start,12.,LEVELS[0])[0],'selected')
+        self.assertEqual(planner.choose(self.grid,mask,open_goal,13.,LEVELS[0]),('empty',None))
 
 
 if __name__=='__main__':

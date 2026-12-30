@@ -12,20 +12,20 @@ from pathlib import Path
 # Each entry lists explicit test inputs, not autonomous navigation decisions.
 SPAWN = (-16, 3.48, 1.35, 1.5707963)
 CASES = {
-    "corridor": ("indoor", SPAWN, [(-16, 5.5, 1.35, 0), (-24.78, 5.5, 1.35, 1.57), "A102"]),
-    "direct": ("indoor", SPAWN, ["A103"]),
-    "between": ("indoor", (-14.08, 8.8, 1.35, -1.57), ["A102"]),
-    "staged": ("indoor", (-14.08, 8.8, 1.35, -1.57),
+    "corridor": (SPAWN, [(-16, 5.5, 1.35, 0), (-24.78, 5.5, 1.35, 1.57), "A102"]),
+    "direct": (SPAWN, ["A103"]),
+    "between": ((-14.08, 8.8, 1.35, -1.57), ["A102"]),
+    "staged": ((-14.08, 8.8, 1.35, -1.57),
                [(-14.08, 5.5, 1.35, 3.14), (-24.78, 5.5, 1.35, 1.57), "A102"]),
-    "art": ("indoor", (-35.5, 5.5, 1.35, 1.57), ["一号画室"]),
-    "music": ("indoor", (16.16, -2.4, 1.35, -1.57), ["合奏室"]),
-    "vocal": ("indoor", (3.26, 5.5, 1.35, -1.57), ["一号声乐室"]),
-    "lobby": ("indoor", (-16, 5.5, 1.35, -1.57), ["大厅"]),
-    "upper": ("duplex", (-7.44, 1.29, 5.094, 1.57), ["A202"]),
-    "stairs": ("duplex", (-12.48, 3.48, 1.35, -1.57),
+    "art": ((-35.5, 5.5, 1.35, 1.57), ["一号画室"]),
+    "music": ((16.16, -2.4, 1.35, -1.57), ["合奏室"]),
+    "vocal": ((3.26, 5.5, 1.35, -1.57), ["一号声乐室"]),
+    "lobby": ((-16, 5.5, 1.35, -1.57), ["大厅"]),
+    "upper": ((-7.44, 1.29, 5.094, 1.57), ["A202"]),
+    "stairs": ((-12.48, 3.48, 1.35, -1.57),
                [(-12.48, -1.95, 3.222, -1.57), (-12.48, -8.1, 5.094, 0)]),
-    "timeout": ("indoor", SPAWN, [(-24.78, 5.5, 1.35, 0)]),
-    "blocked": ("indoor", SPAWN, [(-12, 7.3, 1.35, 0)]),
+    "timeout": (SPAWN, [(-24.78, 5.5, 1.35, 0)]),
+    "blocked": (SPAWN, [(-12, 7.3, 1.35, 0)]),
 }
 
 
@@ -38,7 +38,7 @@ def run(case, directory, proc):
     from quadrotor_msgs.msg import PositionCommand
     from sensor_msgs.msg import PointCloud2
 
-    scene, spawn, requests = CASES[case]
+    spawn, requests = CASES[case]
     until = time.monotonic() + 100
     while not rosgraph.is_master_online():
         if proc.poll() is not None or time.monotonic() > until:
@@ -82,7 +82,7 @@ def run(case, directory, proc):
                 bag.write(topic, msg, msg.header.stamp)
     goals = data["/goal"]
     trace = [[m.header.stamp.to_sec(), *xyz(m)] for m in data["/lidar_slam/odom"]]
-    report = dict(case=case, scene=scene, spawn=spawn, requests=requests, segments=segments,
+    report = dict(case=case, scene="duplex", spawn=spawn, requests=requests, segments=segments,
                   trace=trace, command_count=len(data["/planning/pos_cmd"]), goal_count=len(goals),
                   max_vel=os.environ["MAX_VEL"], inflation_step=3, occupancy_frames=len(occ))
     good = len(segments) == len(goals) == len(requests)
@@ -105,9 +105,17 @@ def run(case, directory, proc):
                  all(math.dist(s[1:],sent) <= .3 for s in held) and
                  any(stamp <= m.header.stamp.to_sec() <= end for m in data["/planning/pos_cmd"]))
     report["verified"] = good
+    expected = good
+    if case == "blocked":
+        expected = (not goals and segments[-1].get("blocked") is True
+                    and segments[-1]["published"] is False)
+    elif case == "timeout":
+        expected = (len(goals) == 1 and segments[-1]["status"] == "not_arrived"
+                    and segments[-1]["reason"] == "超时")
+    report["expectation_met"] = expected
     (directory/"result.json").write_text(json.dumps(report, ensure_ascii=False, allow_nan=False))
     rospy.signal_shutdown("finished")
-    if not good and not (case in ("blocked","timeout") and segments[-1]["status"]=="not_arrived"):
+    if not expected:
         raise RuntimeError("goal or odometry check failed")
 
 
@@ -118,8 +126,8 @@ if __name__ == "__main__":
     if not os.getenv("DISPLAY"):
         os.execvp("xvfb-run", ["xvfb-run", "-a", sys.executable, "-B", __file__, args.case])
     import rosgraph
-    scene, start, _ = CASES[args.case]
-    if os.getenv("SCENE") != scene or rosgraph.is_master_online():
+    start, _ = CASES[args.case]
+    if os.getenv("SCENE") != "duplex" or rosgraph.is_master_online():
         sys.exit("Use a fresh container of the requested scene")
     os.environ.update(dict(zip(("INIT_X","INIT_Y","INIT_Z","INIT_YAW"), map(str,start))))
     os.environ.update(MAX_VEL="1.0" if args.case in ("vocal","stairs") else "1.5", INFLATION_STEP="3")

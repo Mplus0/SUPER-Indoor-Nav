@@ -6,10 +6,10 @@ import numpy as np
 
 UNKNOWN, FREE, OCCUPIED = range(3)
 R = .10
-ORIGIN = np.array([-50., -30., -1.])
-SIZE = np.array([1000, 600, 50], dtype=np.int32)
+ORIGIN = np.array([-50., -40., -2.5])
+SIZE = np.array([1000, 700, 100], dtype=np.int32)
 SHAPE = tuple(SIZE[::-1])
-START = np.array([-16., 3.48, 1.35])
+HOVER_Z = (1.35, 5.094)
 
 
 def cells(xyz):
@@ -23,7 +23,7 @@ def centres(indices):
 def load_grid(path):
     with np.load(path, allow_pickle=False) as archive:
         grid = archive['cells']
-        if not (archive['version']==1 and archive['frame']=='world'
+        if not (archive['version']==2 and archive['scene']=='duplex' and archive['frame']=='world'
                 and archive['resolution']==R and np.array_equal(archive['origin'], ORIGIN)
                 and np.array_equal(archive['size_xyz'], SIZE)
                 and grid.shape==SHAPE and grid.dtype==np.uint8 and grid.max()<=OCCUPIED):
@@ -41,7 +41,7 @@ def save_grid(folder, grid, stamp):
     with (folder/'occupied.tmp').open('wb') as stream:
         stream.write(header.encode('ascii'))
         points.tofile(stream)
-    np.savez_compressed(folder/'grid.tmp.npz', version=1, frame='world', resolution=R,
+    np.savez_compressed(folder/'grid.tmp.npz', version=2, scene='duplex', frame='world', resolution=R,
                         origin=ORIGIN, size_xyz=SIZE, stamp=stamp, cells=grid)
     os.replace(folder/'occupied.tmp', folder/'occupied.pcd')
     os.replace(folder/'grid.tmp.npz', folder/'grid.npz')
@@ -67,7 +67,8 @@ class Kernels:
             raise ValueError('Expected a single world position')
         if not np.all((eye>=0) & (eye<SIZE)):
             return 0
-        good = np.all(np.isfinite(xyz) & (np.abs(xyz)<1e4), axis=1)
+        with np.errstate(invalid='ignore'):
+            good = np.all(np.abs(xyz)<1e4, axis=1)
         ends = np.ascontiguousarray((xyz[good]-ORIGIN)/R)
         return self.trace(grid, SIZE, eye, ends, len(ends))
 

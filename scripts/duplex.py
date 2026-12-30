@@ -1,6 +1,7 @@
-"""Blender 4.5. Extend the editable single-floor .blend without overwriting it."""
+"""Build both floors, stairs and exterior from the building OBJ in Blender 4.5."""
 import bpy, bmesh, sys, struct, math, json
 from pathlib import Path
+from runpy import run_path
 from collections import defaultdict
 from math import cos,sin,pi
 from mathutils import Vector
@@ -8,6 +9,7 @@ from mathutils import Vector
 root=Path(__file__).resolve().parents[1]
 out=root/'scenes'
 tmp=Path(sys.argv[sys.argv.index('--')+1])
+entries=run_path(str(root/'scripts'/'duplex_ground.py'))['doors']
 scene=bpy.context.scene
 F=3.744
 C=7.044
@@ -384,8 +386,8 @@ with (tmp/'duplex.bin').open('wb') as stream:
                 stream.write(struct.pack('<9f',*poly[0],*poly[j-1],*poly[j]))
                 count+=1
 print('DUAL triangles',count,flush=True)
-entries=json.loads((out/'zhiyi_indoor_doors.json').read_text())
 entries.update(doors)
 (out/'zhiyi_duplex_doors.json').write_text(json.dumps(entries,indent=2))
+bpy.ops.file.pack_all()
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(out/'zhiyi_duplex.blend'),compress=True)

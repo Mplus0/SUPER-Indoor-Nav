@@ -1,6 +1,6 @@
 # 致艺楼双层版
 
-打开 `previews/duplex.html`，可切换首层、二楼、室内环线和露台环线。首层教学区的旧视角仍在 `previews/indoor.html`。Blender 工程为 `scenes/zhiyi_duplex.blend`，保留原楼体、贴图和单层版房间，楼梯、楼板、教室与相机按集合组织。
+打开 `previews/duplex.html`，可切换首层、二楼、室内环线和露台环线。Blender 工程为 `scenes/zhiyi_duplex.blend`，保留原楼体、贴图和首层房间，楼梯、楼板、教室与相机按集合组织。
 
 ## 坐标与楼梯
 
@@ -18,7 +18,7 @@
 
 ## 重建
 
-从仓库根目录运行以下命令。依赖 Blender 4.5、NumPy、C++17 和原有 GLM 路径。使用原有单层工程作输入。脚本会覆盖双层版工程、点云、门表、路线和渲染图。如有手动修改，请另存工程。
+从仓库根目录运行以下命令。依赖 Blender 4.5、NumPy 和 C++17，默认使用 `third_party/SUPER` 自带的 GLM。以 `scenes/zhiyi_building.obj`、MTL 和贴图作输入。`duplex_ground.py` 在内存中构造首层，`duplex.py` 接着生成楼梯、二楼、露台和包含两层的门表。脚本会覆盖双层工程、点云、门表、路线、房间表、校验报告和渲染图。若几何发生变化，先核对新点云，再更新 `docker/maps.sha256` 和导航联调点表的 `map_version`，重新执行点表校验。如有手动修改，请另存工程。
 
 ```bash
 BLENDER="/Applications/Blender.app/Contents/MacOS/Blender" ./scripts/build_duplex.sh

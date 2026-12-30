@@ -20,8 +20,8 @@ def read_json(path):
     return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=distinct)
 
 
-def truth(scene):
-    path = SCENES/f'zhiyi_{scene}.pcd'
+def truth():
+    path = SCENES/'zhiyi_duplex.pcd'
     expected = {line.split()[1]:line.split()[0] for line in
                 (ROOT/'docker/maps.sha256').read_text().splitlines()}
     digest = hashlib.sha256()
@@ -59,30 +59,25 @@ def pose(value, label):
     return np.array(value, dtype=float)
 
 
-def catalog(scene):
-    """Select by scene. Validate semantic fields and correspondence to the door schedule."""
-    if scene not in ('indoor','duplex'):
-        raise ValueError(f'Unknown scene {scene}')
+def catalog():
+    """Validate the duplex room catalog against its door schedule."""
     table = read_json(SCENES/'zhiyi_rooms.json')
-    doors = read_json(SCENES/f'zhiyi_{scene}_doors.json')
+    doors = read_json(SCENES/'zhiyi_duplex_doors.json')
     lower = {f'{letter}10{i}' for letter in 'APV' for i in range(1,5)} | {'M101'}
     full = lower | {'A201','A202','D201','D202','S201'}
     if (table['frame']!='world' or table['pose_order']!=['x','y','z','yaw']
             or table['units']!=['m','m','m','rad']
             or set(table['rooms'])!=full | {'LOBBY','TERRACE'}
-            or set(doors)!=(lower if scene=='indoor' else full)):
-        raise ValueError(f'Schema, room or door inventory mismatch for {scene}')
+            or set(doors)!=full):
+        raise ValueError('Unexpected duplex room or door inventory')
     selected, lookup = {}, {}
     for code, item in table['rooms'].items():
         first = code in lower or code=='LOBBY'
         floor = 1 if first else ('outdoor' if code=='TERRACE' else 2)
-        scenes = ['indoor','duplex'] if first else ['duplex']
-        if (item['id']!=code or item['scene']!=scenes or item['floor']!=floor
+        if (item['id']!=code or item['scene']!=['duplex'] or item['floor']!=floor
                 or type(item['floor'])!=type(floor) or not isinstance(item['aliases'],list)
                 or not item['aliases']):
             raise ValueError(f'Invalid metadata for {code}')
-        if scene not in scenes:
-            continue
         for key in [code,item['name'],*item['aliases']]:
             if not isinstance(key,str) or not normalize(key):
                 raise ValueError(f'Invalid name for {code}')
@@ -106,7 +101,7 @@ def catalog(scene):
                 if (sign not in (-1,1) or width<=0 or
                         not np.allclose(door,[x,y,z,sign*math.pi/2],rtol=0,atol=1e-6) or
                         not np.allclose(goal,[x,y+1.5*sign,z,sign*math.pi/2],rtol=0,atol=1e-6)):
-                    raise ValueError(f'{code} inconsistent with {scene} entrance')
+                    raise ValueError(f'{code} inconsistent with duplex entrance')
                 if first:
                     a,b,c,d = item['bounds']
                     if not (a<x<b and c<goal[1]<d):
@@ -115,8 +110,8 @@ def catalog(scene):
     return selected, doors
 
 
-def rooms(scene):
+def rooms():
     """Only numbered rooms contribute to per-room coverage metrics."""
-    entries, doors = catalog(scene)
+    entries, doors = catalog()
     for code in doors:
         yield code, entries[code]

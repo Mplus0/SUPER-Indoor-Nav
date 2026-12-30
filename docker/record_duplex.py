@@ -63,14 +63,14 @@ def terminate(process):
             raise RuntimeError('Timed out closing '+str(process.args))
 
 
-def launch(folder, live):
+def launch(folder, live, timeout=900):
     with (folder/('launch.log' if live else 'reload.log')).open('w') as log:
-        return subprocess.Popen(['roslaunch','--screen','zhiyi_mapping','indoor.launch',
-                                 'output:='+str(folder),'live:='+str(live).lower()],
+        return subprocess.Popen(['roslaunch','--screen','zhiyi_mapping','duplex.launch',
+                                 'output:='+str(folder),'live:='+str(live).lower(),f'timeout:={timeout}.0'],
                                 stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
 
 
-def record(folder, clouds):
+def record(folder, clouds, timeout):
     topics = ['/lidar_slam/odom','/goal','/planning/pos_cmd']
     if clouds:
         topics.append('/cloud_registered')
@@ -89,10 +89,10 @@ def record(folder, clouds):
                 raise RuntimeError('Recorder not ready')
             time.sleep(.2)
         time.sleep(1)
-        process = launch(folder,True)
+        process = launch(folder,True,timeout)
         try:
             events = folder/'events.jsonl'
-            deadline = time.monotonic()+1020
+            deadline = time.monotonic()+timeout+120
             captured = False
             while time.monotonic()<deadline:
                 if process.poll() is not None or bag.poll() is not None:
@@ -139,12 +139,15 @@ if __name__=='__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('folder',type=Path)
     parser.add_argument('--clouds',action='store_true')
+    parser.add_argument('--timeout',type=int,default=900,help='Exploration time limit in seconds')
     args = parser.parse_args()
-    if os.environ['SCENE']!='indoor':
-        parser.error('Expected indoor simulation')
+    if os.environ['SCENE']!='duplex':
+        parser.error('Expected duplex simulation')
+    if args.timeout <= 0:
+        parser.error('Exploration time limit must be positive')
     args.folder.mkdir(parents=True,exist_ok=False)
     await_simulator()
     for name in ('source.sha256','sim.yaml','super.yaml'):
-        shutil.copyfile(Path('/ws/run/indoor')/name,args.folder/name)
-    record(args.folder,args.clouds)
+        shutil.copyfile(Path('/ws/run/duplex')/name,args.folder/name)
+    record(args.folder,args.clouds,args.timeout)
     reload_check(args.folder)

@@ -16,7 +16,6 @@
     "LOBBY": {
       "id": "LOBBY",
       "scene": [
-        "indoor",
         "duplex"
       ],
       "name": "入口大厅",
@@ -39,7 +38,6 @@
     "A101": {
       "id": "A101",
       "scene": [
-        "indoor",
         "duplex"
       ],
       "name": "画室 A101",
@@ -73,7 +71,6 @@
     "A102": {
       "id": "A102",
       "scene": [
-        "indoor",
         "duplex"
       ],
       "name": "画室 A102",
@@ -107,7 +104,6 @@
     "A103": {
       "id": "A103",
       "scene": [
-        "indoor",
         "duplex"
       ],
       "name": "画室 A103",
@@ -141,7 +137,6 @@
     "A104": {
       "id": "A104",
       "scene": [
-        "indoor",
         "duplex"
       ],
       "name": "画室 A104",
@@ -175,7 +170,6 @@
     "P101": {
       "id": "P101",
       "scene": [
-        "indoor",
         "duplex"
       ],
       "name": "琴房 P101",
@@ -209,7 +203,6 @@
     "P102": {
       "id": "P102",
       "scene": [
-        "indoor",
         "duplex"
       ],
       "name": "琴房 P102",
@@ -243,7 +236,6 @@
     "P103": {
       "id": "P103",
       "scene": [
-        "indoor",
         "duplex"
       ],
       "name": "琴房 P103",
@@ -277,7 +269,6 @@
     "P104": {
       "id": "P104",
       "scene": [
-        "indoor",
         "duplex"
       ],
       "name": "琴房 P104",
@@ -311,7 +302,6 @@
     "V101": {
       "id": "V101",
       "scene": [
-        "indoor",
         "duplex"
       ],
       "name": "声乐室 V101",
@@ -345,7 +335,6 @@
     "V102": {
       "id": "V102",
       "scene": [
-        "indoor",
         "duplex"
       ],
       "name": "声乐室 V102",
@@ -379,7 +368,6 @@
     "V103": {
       "id": "V103",
       "scene": [
-        "indoor",
         "duplex"
       ],
       "name": "声乐室 V103",
@@ -413,7 +401,6 @@
     "V104": {
       "id": "V104",
       "scene": [
-        "indoor",
         "duplex"
       ],
       "name": "声乐室 V104",
@@ -447,7 +434,6 @@
     "M101": {
       "id": "M101",
       "scene": [
-        "indoor",
         "duplex"
       ],
       "name": "合奏厅",

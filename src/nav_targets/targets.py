@@ -71,8 +71,8 @@ def key(text):
 
 
 def room_rows(table, scene):
-    if scene not in ("indoor", "duplex"):
-        raise ValueError("场景必须是 indoor 或 duplex")
+    if scene != "duplex":
+        raise ValueError("仅支持 duplex 场景")
     if (table.get("frame") != "world" or table.get("pose_order") != ["x", "y", "z", "yaw"]
             or table.get("units") != ["m", "m", "m", "rad"]
             or not isinstance(table.get("rooms"), dict)):
@@ -100,10 +100,9 @@ def room_target(name, table, scene):
         return Pose(*value)
     door = None if row["id"] == "LOBBY" else unpack("door_pose")
     floor = row.get("floor")
-    if type(floor) is bool or floor not in (1, 2, "outdoor") or (scene == "indoor" and floor != 1):
+    if type(floor) is bool or floor not in (1, 2, "outdoor"):
         raise ValueError("楼层与场景不符")
-    # The shared room files describe both scenes. Bind the selected scene to
-    # its committed map hash, then check it against the live simulator.
+    # Bind the room table to the map used by the simulator.
     manifest = (ROOT / "docker/maps.sha256").read_text().splitlines()
     digest = dict(line.split()[::-1] for line in manifest)[f"scenes/zhiyi_{scene}.pcd"]
     data = json.dumps(table, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
@@ -112,7 +111,7 @@ def room_target(name, table, scene):
                   digest, "world", door, floor, scene)
 
 
-def resolve_target(request, table=None, scene="indoor"):
+def resolve_target(request, table=None, scene="duplex"):
     """Validate the request before passing a single pose to downstream code."""
     if not isinstance(request, dict):
         raise ValueError("目标必须是 JSON 对象")

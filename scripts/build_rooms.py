@@ -1,10 +1,10 @@
-"""Generate the semantic catalog and a four-entry fixture from the two door schedules."""
+"""Generate the semantic catalog and a four-entry fixture from the duplex door schedule."""
 import json
 import math
 
-from indoor_truth import SCENES, read_json
+from duplex_truth import SCENES, read_json
 
-# First-floor XY reporting regions in zhiyi_indoor.py, in xmin,xmax,ymin,ymax order.
+# First-floor XY reporting regions in duplex_ground.py, in xmin,xmax,ymin,ymax order.
 BOUNDS = {
     'A101': [-36.82,-26.1,7.3,21.6], 'A102': [-26.1,-15.4,7.3,21.6],
     'A103': [-15.4,-4.65,7.3,21.6], 'A104': [-36.82,-23.8,-10.4,3.7],
@@ -15,7 +15,6 @@ BOUNDS = {
     'M101': [-.4,32.72,-16.74,-4.2]
 }
 NORTH = round(math.pi/2, 9)
-BOTH = ['indoor', 'duplex']
 
 
 def names(code):
@@ -36,23 +35,21 @@ def names(code):
 
 
 def build():
-    lower = read_json(SCENES/'zhiyi_indoor_doors.json')
     full = read_json(SCENES/'zhiyi_duplex_doors.json')
-    if (set(lower) != set(BOUNDS) or set(full) != set(lower) | {'A201','A202','D201','D202','S201'}
-            or any(full[key] != value for key, value in lower.items())):
-        raise ValueError('Unexpected door inventory or inconsistent shared entrances')
+    if set(full) != set(BOUNDS) | {'A201','A202','D201','D202','S201'}:
+        raise ValueError('Unexpected duplex door inventory')
     entries = {}
-    entries['LOBBY'] = dict(id='LOBBY', scene=BOTH, name='入口大厅',
+    entries['LOBBY'] = dict(id='LOBBY', scene=['duplex'], name='入口大厅',
                             aliases=['大厅','门厅','入口展厅','西翼入口展厅','起点'],
                             floor=1, door_pose=None, goal_pose=[-16,3.48,1.35,NORTH])
     for code, (x,y,width,sign) in full.items():
         if sign not in (-1,1) or width <= 0:
             raise ValueError(f'Invalid door specification for {code}')
-        first = code in lower
+        first = code in BOUNDS
         name, aliases = names(code)
         z = 1.35 if first else 5.094
         x = round(x,6)
-        entries[code] = dict(id=code, scene=BOTH if first else ['duplex'], name=name,
+        entries[code] = dict(id=code, scene=['duplex'], name=name,
                              aliases=aliases, floor=1 if first else 2,
                              door_pose=[x,y,z,sign*NORTH],
                              goal_pose=[x,round(y+1.5*sign,6),z,sign*NORTH])

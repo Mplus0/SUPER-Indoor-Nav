@@ -38,7 +38,7 @@ def trial(case, record):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
-    parser.add_argument('cases',nargs='+',choices=('control','clear','parallel2','parallel3',
+    parser.add_argument('cases',nargs='+',choices=('control','clear','room3','corner_pair','center2','center3','slow3','brisk2','parallel2','parallel3',
                                                   'yield2','yield3','block3','reblock'))
     parser.add_argument('--record',action='store_true')
     args=parser.parse_args()

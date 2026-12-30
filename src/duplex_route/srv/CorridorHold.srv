@@ -1,0 +1,7 @@
+int64 task_id
+string action
+float64 hold_y
+float64 scan_stamp
+---
+bool success
+string message

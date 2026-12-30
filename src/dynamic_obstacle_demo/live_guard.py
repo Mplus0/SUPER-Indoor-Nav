@@ -1,5 +1,6 @@
 """First-floor eastbound corridor guard. No scenario labels or actor poses."""
 import json
+import os
 import math
 from pathlib import Path
 import sys
@@ -39,7 +40,7 @@ class Gate:
                 return 'resume'
 
     def accepted(self, action, task, response):
-        self.owner = (task if action=='pause' and response['task_id']==task
+        self.owner = (task if action in ('pause','aside') and response['task_id']==task
                       and response['state']=='pausing' else None)
         self.clear = None
         self.count = 0
@@ -61,7 +62,10 @@ def risk(points, position, target, speed, tracks, lateral):
     # The interior of this hall has no fixed furniture. A partial cluster in
     # the travel lane must block release even if the cylinder fit failed.
     roi = (x>-17.6)&(x<-6.3)&(y>3.0)&(y<6.98)&(z>.29)&(z<1.65)
-    lane = conflict(x[roi],y[roi],.96)
+    # Test returns behind the current cross-section against the body, not
+    # an infinite extension of the forward lane. Keep moving tracks longer.
+    rx,ry=x[roi]-px,y[roi]-py
+    lane = conflict(x[roi],y[roi],.96) & ((rx*ux+ry*uy>=0) | (rx*rx+ry*ry<.82**2))
     blocked = np.count_nonzero(lane)>=3
     for (a,b,vx),vy in zip(tracks,lateral):
         for dt in (0.,.45,.9,1.35):
@@ -73,6 +77,37 @@ def risk(points, position, target, speed, tracks, lateral):
     coverage = np.count_nonzero((forward>min(2.,length*.75)) & (abs(cross)<1.2))
     valid = len(points)>=1000 and (coverage>=24 or length<.30) and np.isfinite(points).all()
     return bool(blocked), bool(valid), int(coverage)
+
+
+def refuge(points, pose, tracks, elapsed):
+    """Move outside the observed group only if the stream continues closing."""
+    x,y,z=pose
+    if not tracks or not any(abs(b-y)<.9 and a>x and v<-.32 for a,b,v in tracks):
+        return None
+    group=[(a,b,v) for a,b,v in tracks if 0<a-x<6.]
+    if not group or any(v>-.35 for a,b,v in group):
+        return None
+    # Observe the first stop/turn, unless a faster group needs earlier action.
+    speed=max(-v for a,b,v in group)
+    if elapsed < (2.78 if speed<.61 else .23):
+        return None
+    low=min(b for a,b,v in group)
+    high=max(b for a,b,v in group)
+    candidates=[low-1.10,high+1.10]
+    for q in sorted(candidates,key=lambda a:abs(a-y)):
+        if not (2.90<=q<=6.35 and .3<=abs(q-y)<=2.8):
+            continue
+        # Require body-height rays beyond the candidate along the lateral corridor.
+        px,py,pz=points.T
+        dy=py-np.clip(py,min(q,y),max(q,y))
+        if np.any((px-x)**2+dy**2+(pz-z)**2 < .83**2):
+            continue
+        reach=(py-y)*np.sign(q-y)
+        visible=(reach>abs(q-y)+.7)&(abs(px-x)<.25*reach)&(abs(pz-z)<.23*reach)
+        if np.count_nonzero(visible)<10:
+            continue
+        return float(q)
+    return None
 
 
 def main():
@@ -92,6 +127,13 @@ def main():
     interlock = rospy.Publisher('/corridor/interlock',String,queue_size=1)
     rospy.wait_for_service('/duplex_nav/get_status',timeout=55)
     nav = Navigator()
+    service=None
+    if os.getenv('CORRIDOR_HOLD')=='1':
+        from duplex_route.srv import CorridorHold
+        rospy.wait_for_service('/duplex_nav/corridor_hold',timeout=10)
+        service=rospy.ServiceProxy('/duplex_nav/corridor_hold',CorridorHold)
+    paused_at=None
+    shifted=False
     gate = Gate()
     predictor = Predictor(spatial=True)
     previous = None
@@ -111,9 +153,15 @@ def main():
             continue
         p = tuple(s['pose'][k] for k in 'xyz')
         target = tuple(s['target'][k] for k in 'xyz') if s['target'] else p
+        # Eastbound room tasks continue through the monitored hall. Outside it,
+        # only report status; leave stair and door geometry to the navigator.
+        if target[0]>=-6.3 and p[0]<-6.3:
+            target=(-6.31,5.5,1.35)
         in_zone = (-17.5<p[0]<-6.3 and 2.8<p[1]<6.95 and .8<p[2]<2.1
                    and -17.5<target[0]<-6.3 and 2.8<target[1]<6.95 and 1.<=target[2]<=1.9)
         if not in_zone:
+            report.publish(json.dumps(dict(stamp=stamp,task=task,state=state,zone=False)))
+            phase.publish(state.upper())
             gate = Gate()
             continue
         row = dict(stamp=stamp,task=task,state=state)
@@ -125,17 +173,39 @@ def main():
             valid = valid and fresh and abs(s['stamp']-stamp)<=MAX_AGE
             row.update(blocked=blocked,valid=valid,tracks=tracks,hits=hits)
             action = gate.decide(s,stamp,blocked,valid)
+            destination=None
+            fast_closing = (state=='pausing' and len(tracks)>=2 and
+                            all(v<-.61 for _,_,v in tracks))
+            if (service and gate.owner==task and (state=='paused' or fast_closing) and valid and blocked
+                    and not shifted and paused_at is not None):
+                destination=refuge(points,p,tracks,stamp-paused_at)
+                if destination is not None:
+                    action='aside'
             if action:
                 before = nav.get_status()
                 if before['task_id']==task and before['state']==state:
                     try:
-                        reply = getattr(nav,action)()
+                        if service:
+                            resp=service(task,action,destination or 0.,stamp)
+                            reply=json.loads(resp.message)
+                            if not resp.success:
+                                raise ValueError(reply['rejected'])
+                        else:
+                            reply = getattr(nav,action)()
+                        if action=='pause':
+                            paused_at,shifted=stamp,False
+                        elif action=='aside':
+                            shifted=True
+                            row['hold_y']=destination
                         gate.accepted(action,task,reply)
                         row.update(action=action)
                         print(stamp,action,task,p,flush=True)
                     except ValueError as exc:
                         row.update(rejected=str(exc))
+                        print(stamp,action,str(exc),flush=True)
             label = state.upper()
+            if state=='pausing' and shifted and gate.owner:
+                label='MOVING ASIDE'
             if state=='paused' and gate.owner:
                 label = 'WAITING' if blocked or not valid else 'CHECKING CLEARANCE'
             phase.publish(label)

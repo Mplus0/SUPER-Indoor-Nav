@@ -48,11 +48,18 @@ def exercise(case, folder, record):
         time.sleep(.1)
     time.sleep(1.)
     start = rospy.get_time()
-    task = nav.navigate(*END)
+    start_mono = time.monotonic()
+    goal=END
+    if case=='room3':
+        from src.nav_targets import resolve_target
+        from src.nav_targets.targets import ROOMS
+        room=resolve_target(dict(kind='name',name='P101'), json.loads(ROOMS.read_text()))
+        goal=(room.pose.x,room.pose.y,room.pose.z,room.pose.yaw)
+    task = nav.navigate(*goal)
     previous = None
     activated = held = None
     history = []
-    deadline = time.monotonic()+130
+    deadline = time.monotonic()+220
     try:
         while time.monotonic()<deadline:
             status = nav.get_status()
@@ -67,7 +74,7 @@ def exercise(case, folder, record):
             if state in ('arrived','failed','cancelled'):
                 break
             if state=='flying' and activated is None and status['pose']['x']>=(
-                    -15.60 if case.startswith('parallel') else -14.55):
+                    -15.99 if case=='corner_pair' else -15.60 if case.startswith('parallel') else -14.55):
                 activated = t
                 trigger.publish(Time(data=rospy.Time.from_sec(t)))
                 if case=='control':
@@ -83,8 +90,8 @@ def exercise(case, folder, record):
                 raise RuntimeError(signals[-1]['fault'])
             if case!='control' and t-signals[-1]['stamp']>.65:
                 raise RuntimeError('lost guard heartbeat')
-            if t-start>50:
-                raise TimeoutError('trial exceeded 50 simulation seconds')
+            if t-start>(85 if case=='room3' else 50):
+                raise TimeoutError('simulation deadline')
             time.sleep(.055)
         else:
             raise TimeoutError('wall timeout')
@@ -93,7 +100,7 @@ def exercise(case, folder, record):
         with (folder/'odom.csv').open('w',newline='') as out:
             csv.writer(out).writerows(odom)
         (folder/'trial.json').write_text(json.dumps(dict(case=case, start=start, trigger=activated,
-            task=task, status=history, decisions=signals, actors=actors)))
+            start_mono=start_mono,task=task, status=history, decisions=signals, actors=actors)))
     if state != ('paused' if case=='block3' else 'arrived'):
         raise RuntimeError('unexpected final state '+state)
 
@@ -101,7 +108,7 @@ def exercise(case, folder, record):
 def main():
     import rosgraph
     parser = argparse.ArgumentParser()
-    parser.add_argument('case', choices=['control','clear','parallel2','parallel3','yield2','yield3','block3','reblock'])
+    parser.add_argument('case', choices=['control','clear','room3','corner_pair','center2','center3','slow3','brisk2','parallel2','parallel3','yield2','yield3','block3','reblock'])
     parser.add_argument('--record', action='store_true')
     args = parser.parse_args()
     case = args.case
@@ -118,8 +125,8 @@ def main():
         launch(name, 'python3','-Bu',str(HERE/script),*params)
 
     try:
-        os.environ.update(INIT_Y='3.0' if case.startswith('parallel') else '5.5',
-                          INIT_YAW='0', MAX_VEL='1.0', INFLATION_STEP='3')
+        os.environ.update(INIT_Y='6.15' if case=='corner_pair' else '3.0' if case.startswith('parallel') else '5.5',
+                          CORRIDOR_HOLD='1',INIT_YAW='0', MAX_VEL='1.0', INFLATION_STEP='3')
         launch('sim','bash','/project/docker/nav.sh','sim','sensor_cloud:=/corridor/raw','sim_clock:=true')
         deadline = time.monotonic()+40
         while not rosgraph.is_master_online() or not rosgraph.Master('/trial').hasParam('/use_sim_time'):
@@ -128,10 +135,21 @@ def main():
             time.sleep(.2)
         node('clock','sim_clock.py')
         node('scene','lidar_scene.py','clear' if case=='control' else case)
-        launch('server','python3','-Bu','-m','src.duplex_route.server','--map','manual')
+        launch('server','python3','-Bu','-m','src.duplex_route.server','--map','manual','--corridor-hold')
         if case!='control':
             node('guard','live_guard.py')
+        if args.record:
+            launch('recorder','rosbag','record','--lz4','-O',str(folder/'corridor.bag'),
+                   '/clock','/goal','/lidar_slam/odom','/cloud_registered','/planning_cmd/poly_traj',
+                   '/corridor/actors','/corridor/start','/corridor/decision','/corridor/phase',
+                   '/fsm_node/rog_map/occ','/planning/pos_cmd')
+            recorder=children[-1]
         exercise(case,folder,args.record)
+        if args.record:
+            os.killpg(recorder.pid,signal.SIGINT)
+            recorder.wait(timeout=15)
+            if not (folder/'corridor.bag').is_file():
+                raise RuntimeError('missing finalized bag')
     finally:
         for proc in reversed(children):
             if proc.poll() is None:

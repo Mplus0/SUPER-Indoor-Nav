@@ -20,20 +20,34 @@ def evaluate(folder, tree, digest):
     dt = np.diff(t)
     travel = np.linalg.norm(np.diff(p,axis=0),axis=1)
     static = summarize(t-start,tree.query(p)[0]-UAV_RADIUS,travel)
+    if case=='corner_pair':
+        from encounters import wall_distance
+        wall=summarize(t-start,wall_distance(p)-UAV_RADIUS,travel)
+        static=min((static,wall),key=lambda x:x['linear_segment_lower_bound_m'])
     states = data['status']
     last = states[-1]
+    goal=tuple(data['task']['target'][k] for k in 'xyz')
     changes = []
     for s in states:
         if not changes or changes[-1][1]!=s['state']:
             changes.append([round(s['stamp']-start,3),s['state']])
     held = [s for s in states if s['state']=='paused']
-    wait = held[-1]['stamp']-held[0]['stamp'] if held else 0.
+    wait = sum(b['stamp']-a['stamp'] for a,b in zip(states,states[1:])
+               if a['state']==b['state']=='paused')
     checks = dict(timeline=bool(dt.min()>0 and dt.max()<=.10 and t[-1]>=last['stamp']-.05),
                   same_task=all(s['task_id']==data['task']['task_id'] and s['target']==data['task']['target'] for s in states),
                   static=static['linear_segment_lower_bound_m']>=MARGIN,
                   height=bool(p[:,2].min()>=1. and p[:,2].max()<=1.9),
-                  result=bool(last['state']=='arrived' and np.linalg.norm(p[-1]-END)<=.30),
+                  result=bool(last['state']=='arrived' and np.linalg.norm(p[-1]-goal)<=.30),
                   triggered=trigger is not None)
+    if case=='room3':
+        # Apply the corridor margin within the monitored segment. The door
+        # beyond the corridor uses the navigation team's no-contact criterion.
+        corridor=(p[:,0]<-6.3)
+        checks['static']=static['linear_segment_lower_bound_m']>0
+        checks['corridor']=bool((tree.query(p[corridor])[0]-UAV_RADIUS).min()-
+                                  .5*travel.max()>=MARGIN)
+        checks['room']=bool(np.linalg.norm(np.array(goal)-[1.07,8.8,1.35])<.1)
     actors = []
     decisions = data['decisions']
     actions = [s['action'] for s in decisions if 'action' in s]
@@ -70,6 +84,10 @@ def evaluate(folder, tree, digest):
         checks['detected']=any(len(d.get('tracks',[]))>=centers.shape[1] for d in decisions)
         checks['release']=all(length>=1.35 for length in releases)
         checks['actions']=actions==(['pause'] if case=='block3' else ['pause','resume'])
+        if case in ('center2','center3','slow3','brisk2'):
+            checks['actions']=actions==['pause','aside','resume']
+            checks['lateral']=bool(abs(p[0,1]-5.5)<.1 and any(
+                abs(s['pose']['y']-5.5)>1.2 for s in held))
         if case=='reblock':
             # A release after the first short opening would miss the return.
             samples=[s for s in decisions if s['state']=='paused' and s.get('valid')]

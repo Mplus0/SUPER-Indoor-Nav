@@ -13,7 +13,11 @@ LAYOUTS = dict(clear=(),one=WALKERS[:1],two=WALKERS[:2],three=WALKERS,
                parallel2=PARALLEL[:2],parallel3=PARALLEL,
                sidestep=PARALLEL[:2],pause=PARALLEL[:2])
 LAYOUTS.update(LAYOUT)
-YIELD_CASES = ('yield2','yield3','block3','reblock')
+LAYOUTS['corner_pair']=((-13.65,3.32,.86),(-12.55,3.32,.86))
+LAYOUTS.update(center2=PARALLEL[:2],center3=PARALLEL,
+               slow3=tuple((x,y,.45) for x,y,_ in PARALLEL),
+               brisk2=tuple((x,y,.65) for x,y,_ in PARALLEL[:2]))
+YIELD_CASES = ('room3','yield2','yield3','block3','reblock')
 for case in YIELD_CASES:
     LAYOUTS[case] = PARALLEL[:2 if case=='yield2' else 3]
 MODES = tuple(LAYOUTS)
@@ -24,6 +28,9 @@ PLAN = '/planning_cmd/poly_traj'
 def people(mode,elapsed,noticed=None):
     if elapsed < 0:
         return []
+    if mode=='corner_pair':
+        step=max(0.,min(2.62,.86*elapsed,.86*(8.6-elapsed)))
+        return [(x,y+step) for x,y,_ in LAYOUTS[mode]]
     if mode in REACTIVE:
         return positions(mode,elapsed,noticed)
     if mode in YIELD_CASES:

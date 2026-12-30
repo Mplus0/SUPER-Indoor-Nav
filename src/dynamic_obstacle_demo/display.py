@@ -80,7 +80,7 @@ def draw(event):
     def rod(a,b,r,color):
         m=add(Marker.LINE_LIST,(0,0,0),(r,)*3,color)
         m.points=[Point(*a),Point(*b)]
-    targets=[(END,'GOAL',green)]
+    targets=[] if os.getenv('CORRIDOR_CASE')=='room3' else [(END,'GOAL',green)]
     if not headon:
         targets.append((HOLD,'HOLD',blue))
     for point,name,color in targets:

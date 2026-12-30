@@ -1,0 +1,79 @@
+{
+  "apron": {
+    "min_surface_distance_m": 0.995907062354329,
+    "clearance_m": 0.795907062354329,
+    "collisions": 0,
+    "max_waypoint_error_m": 0.0,
+    "num_waypoints": 11
+  },
+  "art": {
+    "min_surface_distance_m": 0.5469438044765162,
+    "clearance_m": 0.34694380447651624,
+    "collisions": 0,
+    "max_waypoint_error_m": 0.0,
+    "num_waypoints": 30
+  },
+  "canvas": {
+    "min_surface_distance_m": 0.630078071729433,
+    "clearance_m": 0.43007807172943296,
+    "collisions": 0,
+    "max_waypoint_error_m": 0.0,
+    "num_waypoints": 7
+  },
+  "dance": {
+    "min_surface_distance_m": 0.6220079081873079,
+    "clearance_m": 0.4220079081873079,
+    "collisions": 0,
+    "max_waypoint_error_m": 0.0,
+    "num_waypoints": 24
+  },
+  "lobby": {
+    "min_surface_distance_m": 0.547191500225765,
+    "clearance_m": 0.347191500225765,
+    "collisions": 0,
+    "max_waypoint_error_m": 0.0,
+    "num_waypoints": 8
+  },
+  "music": {
+    "min_surface_distance_m": 0.5100446983187801,
+    "clearance_m": 0.31004469831878007,
+    "collisions": 0,
+    "max_waypoint_error_m": 0.0,
+    "num_waypoints": 40
+  },
+  "piano": {
+    "min_surface_distance_m": 0.550041058216578,
+    "clearance_m": 0.350041058216578,
+    "collisions": 0,
+    "max_waypoint_error_m": 0.0,
+    "num_waypoints": 31
+  },
+  "sculpture": {
+    "min_surface_distance_m": 0.6301287866155962,
+    "clearance_m": 0.4301287866155962,
+    "collisions": 0,
+    "max_waypoint_error_m": 0.0,
+    "num_waypoints": 8
+  },
+  "stairs": {
+    "min_surface_distance_m": 0.4903189856263725,
+    "clearance_m": 0.2903189856263725,
+    "collisions": 0,
+    "max_waypoint_error_m": 0.0,
+    "num_waypoints": 19
+  },
+  "studios": {
+    "min_surface_distance_m": 0.520129786447884,
+    "clearance_m": 0.320129786447884,
+    "collisions": 0,
+    "max_waypoint_error_m": 0.0,
+    "num_waypoints": 22
+  },
+  "terrace": {
+    "min_surface_distance_m": 1.0482973908088407,
+    "clearance_m": 0.8482973908088407,
+    "collisions": 0,
+    "max_waypoint_error_m": 0.0,
+    "num_waypoints": 9
+  }
+}

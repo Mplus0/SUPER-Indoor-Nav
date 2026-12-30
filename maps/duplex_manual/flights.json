@@ -1,0 +1,255 @@
+[
+  {
+    "flight": "apron",
+    "odometry": 11081,
+    "commands": 4101,
+    "frames": 206,
+    "rays": 15820800,
+    "duration_s": 110.80000519752502,
+    "length_m": 131.0655614526643,
+    "peak_m_s": 1.45,
+    "max_odom_gap_s": 0.013327598571777344,
+    "first": [
+      -16.0,
+      3.48,
+      1.35
+    ],
+    "last": [
+      28.0,
+      -3.98,
+      5.094
+    ],
+    "observed": 18566557,
+    "source": "280bb3be1b333af92f28baed86af98616e17912a24d9be9962ed491dce294e2e"
+  },
+  {
+    "flight": "art",
+    "odometry": 19011,
+    "commands": 7122,
+    "frames": 246,
+    "rays": 18769918,
+    "duration_s": 190.09994840621948,
+    "length_m": 218.15834591901216,
+    "peak_m_s": 1.4500000000000002,
+    "max_odom_gap_s": 0.011061429977416992,
+    "first": [
+      -16.0,
+      3.48,
+      1.35
+    ],
+    "last": [
+      -16.0,
+      5.5,
+      1.35
+    ],
+    "observed": 2812814,
+    "source": "280bb3be1b333af92f28baed86af98616e17912a24d9be9962ed491dce294e2e"
+  },
+  {
+    "flight": "canvas",
+    "odometry": 4719,
+    "commands": 1589,
+    "frames": 63,
+    "rays": 4768509,
+    "duration_s": 47.180009603500366,
+    "length_m": 49.351379111493316,
+    "peak_m_s": 1.45,
+    "max_odom_gap_s": 0.010335445404052734,
+    "first": [
+      -23.2,
+      4.74,
+      5.094
+    ],
+    "last": [
+      -23.2,
+      1.29,
+      5.094
+    ],
+    "observed": 1562657,
+    "source": "280bb3be1b333af92f28baed86af98616e17912a24d9be9962ed491dce294e2e"
+  },
+  {
+    "flight": "dance",
+    "odometry": 18577,
+    "commands": 6995,
+    "frames": 229,
+    "rays": 17315756,
+    "duration_s": 185.76000022888184,
+    "length_m": 221.8958275119124,
+    "peak_m_s": 1.4500000000000002,
+    "max_odom_gap_s": 0.0123138427734375,
+    "first": [
+      -7.44,
+      1.29,
+      5.094
+    ],
+    "last": [
+      20.28,
+      1.29,
+      5.094
+    ],
+    "observed": 4007850,
+    "source": "280bb3be1b333af92f28baed86af98616e17912a24d9be9962ed491dce294e2e"
+  },
+  {
+    "flight": "lobby",
+    "odometry": 8144,
+    "commands": 2951,
+    "frames": 110,
+    "rays": 6854158,
+    "duration_s": 81.42998242378235,
+    "length_m": 97.307594775484,
+    "peak_m_s": 1.45,
+    "max_odom_gap_s": 0.01123809814453125,
+    "first": [
+      -16.0,
+      5.5,
+      1.35
+    ],
+    "last": [
+      -16.0,
+      -32.6,
+      1.63
+    ],
+    "observed": 3459859,
+    "source": "280bb3be1b333af92f28baed86af98616e17912a24d9be9962ed491dce294e2e"
+  },
+  {
+    "flight": "music",
+    "odometry": 19741,
+    "commands": 7333,
+    "frames": 193,
+    "rays": 14754360,
+    "duration_s": 197.4000015258789,
+    "length_m": 212.06805613490303,
+    "peak_m_s": 1.4500000000000002,
+    "max_odom_gap_s": 0.012238264083862305,
+    "first": [
+      31.45,
+      5.5,
+      1.35
+    ],
+    "last": [
+      16.16,
+      -5.7,
+      1.35
+    ],
+    "observed": 2728384,
+    "source": "280bb3be1b333af92f28baed86af98616e17912a24d9be9962ed491dce294e2e"
+  },
+  {
+    "flight": "piano",
+    "odometry": 14969,
+    "commands": 5492,
+    "frames": 162,
+    "rays": 12396825,
+    "duration_s": 149.68001174926758,
+    "length_m": 157.91972021442712,
+    "peak_m_s": 1.4500000000000002,
+    "max_odom_gap_s": 0.013222932815551758,
+    "first": [
+      -16.0,
+      3.48,
+      1.35
+    ],
+    "last": [
+      31.45,
+      5.5,
+      1.35
+    ],
+    "observed": 2573200,
+    "source": "280bb3be1b333af92f28baed86af98616e17912a24d9be9962ed491dce294e2e"
+  },
+  {
+    "flight": "sculpture",
+    "odometry": 5733,
+    "commands": 1984,
+    "frames": 70,
+    "rays": 5291233,
+    "duration_s": 57.320011615753174,
+    "length_m": 62.313410114758916,
+    "peak_m_s": 1.4500000000000002,
+    "max_odom_gap_s": 0.013942241668701172,
+    "first": [
+      20.28,
+      1.29,
+      5.094
+    ],
+    "last": [
+      10.3,
+      -14.6,
+      5.53
+    ],
+    "observed": 1682559,
+    "source": "280bb3be1b333af92f28baed86af98616e17912a24d9be9962ed491dce294e2e"
+  },
+  {
+    "flight": "stairs",
+    "odometry": 11604,
+    "commands": 4246,
+    "frames": 113,
+    "rays": 8502063,
+    "duration_s": 116.02997088432312,
+    "length_m": 123.55555586278567,
+    "peak_m_s": 1.45,
+    "max_odom_gap_s": 0.012144327163696289,
+    "first": [
+      -16.0,
+      3.48,
+      1.35
+    ],
+    "last": [
+      16.16,
+      5.5,
+      1.35
+    ],
+    "observed": 4035809,
+    "source": "280bb3be1b333af92f28baed86af98616e17912a24d9be9962ed491dce294e2e"
+  },
+  {
+    "flight": "studios",
+    "odometry": 16806,
+    "commands": 6300,
+    "frames": 202,
+    "rays": 15124590,
+    "duration_s": 168.05001425743103,
+    "length_m": 199.48754255273843,
+    "peak_m_s": 1.4500000000000004,
+    "max_odom_gap_s": 0.013397932052612305,
+    "first": [
+      -7.44,
+      1.29,
+      5.094
+    ],
+    "last": [
+      -23.2,
+      1.29,
+      5.094
+    ],
+    "observed": 4010998,
+    "source": "280bb3be1b333af92f28baed86af98616e17912a24d9be9962ed491dce294e2e"
+  },
+  {
+    "flight": "terrace",
+    "odometry": 11183,
+    "commands": 4159,
+    "frames": 192,
+    "rays": 8109217,
+    "duration_s": 111.81996989250183,
+    "length_m": 135.85542273433418,
+    "peak_m_s": 1.45,
+    "max_odom_gap_s": 0.012603044509887695,
+    "first": [
+      27.9,
+      1.29,
+      5.094
+    ],
+    "last": [
+      -16.0,
+      3.48,
+      1.35
+    ],
+    "observed": 7225163,
+    "source": "280bb3be1b333af92f28baed86af98616e17912a24d9be9962ed491dce294e2e"
+  }
+]

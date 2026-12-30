@@ -1,0 +1,32 @@
+{
+  "rays": 127707429,
+  "frames": 1786,
+  "duration_s": 1415.5699257850647,
+  "length_m": 1608.9784163845136,
+  "odometry": 141568,
+  "counts": {
+    "unknown": 39793618,
+    "free": 27178972,
+    "occupied": 3027410
+  },
+  "flights": [
+    "apron",
+    "art",
+    "canvas",
+    "dance",
+    "lobby",
+    "music",
+    "piano",
+    "sculpture",
+    "stairs",
+    "studios",
+    "terrace"
+  ],
+  "source": "280bb3be1b333af92f28baed86af98616e17912a24d9be9962ed491dce294e2e",
+  "raw_counts": {
+    "unknown": 39793618,
+    "free": 26987260,
+    "occupied": 3219122
+  },
+  "conflicting_voxels_resolved": 191712
+}

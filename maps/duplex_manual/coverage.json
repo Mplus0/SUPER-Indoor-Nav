@@ -1,0 +1,279 @@
+{
+  "reference_sha256": "280bb3be1b333af92f28baed86af98616e17912a24d9be9962ed491dce294e2e",
+  "reachable_free_coverage": {
+    "overall": {
+      "reachable": 9619182,
+      "correct_free": 9596473,
+      "fraction": 0.9976391963474649
+    },
+    "floors": {
+      "1": {
+        "reachable": 4236081,
+        "correct_free": 4221817,
+        "fraction": 0.996632736720568
+      },
+      "2": {
+        "reachable": 5383101,
+        "correct_free": 5374656,
+        "fraction": 0.9984312016438108
+      }
+    },
+    "rooms": {
+      "A101": {
+        "reachable": 282031,
+        "correct_free": 280569,
+        "fraction": 0.9948161726902361
+      },
+      "A102": {
+        "reachable": 279087,
+        "correct_free": 277708,
+        "fraction": 0.9950588884469718
+      },
+      "A103": {
+        "reachable": 282143,
+        "correct_free": 280096,
+        "fraction": 0.9927448138000943
+      },
+      "A104": {
+        "reachable": 353521,
+        "correct_free": 351441,
+        "fraction": 0.994116332551673
+      },
+      "P101": {
+        "reachable": 164957,
+        "correct_free": 164737,
+        "fraction": 0.9986663191013415
+      },
+      "P102": {
+        "reachable": 168732,
+        "correct_free": 168338,
+        "fraction": 0.9976649361117038
+      },
+      "P103": {
+        "reachable": 167009,
+        "correct_free": 166804,
+        "fraction": 0.9987725212413702
+      },
+      "P104": {
+        "reachable": 166946,
+        "correct_free": 166762,
+        "fraction": 0.9988978472080793
+      },
+      "V101": {
+        "reachable": 105275,
+        "correct_free": 105193,
+        "fraction": 0.9992210876276418
+      },
+      "V102": {
+        "reachable": 105643,
+        "correct_free": 105451,
+        "fraction": 0.998182558238596
+      },
+      "V103": {
+        "reachable": 105698,
+        "correct_free": 105582,
+        "fraction": 0.9989025336335597
+      },
+      "V104": {
+        "reachable": 105740,
+        "correct_free": 105564,
+        "fraction": 0.9983355400037829
+      },
+      "M101": {
+        "reachable": 831145,
+        "correct_free": 826981,
+        "fraction": 0.9949900438551637
+      },
+      "A201": {
+        "reachable": 724135,
+        "correct_free": 723228,
+        "fraction": 0.9987474711207165
+      },
+      "A202": {
+        "reachable": 688583,
+        "correct_free": 686220,
+        "fraction": 0.9965683149308072
+      },
+      "D201": {
+        "reachable": 512433,
+        "correct_free": 511884,
+        "fraction": 0.9989286404271388
+      },
+      "D202": {
+        "reachable": 521791,
+        "correct_free": 521352,
+        "fraction": 0.9991586669758582
+      },
+      "S201": {
+        "reachable": 940149,
+        "correct_free": 938037,
+        "fraction": 0.9977535475759693
+      }
+    }
+  },
+  "clearance_cells_0": {
+    "connected_count": 26874510,
+    "checked": 48,
+    "reachable": {
+      "LOBBY": true,
+      "A101": true,
+      "A102": true,
+      "A103": true,
+      "A104": true,
+      "P101": true,
+      "P102": true,
+      "P103": true,
+      "P104": true,
+      "V101": true,
+      "V102": true,
+      "V103": true,
+      "V104": true,
+      "M101": true,
+      "A201": true,
+      "A202": true,
+      "D201": true,
+      "D202": true,
+      "S201": true,
+      "TERRACE": true,
+      "west-low": true,
+      "west-mid": true,
+      "west-high": true,
+      "east-low": true,
+      "east-mid": true,
+      "east-high": true,
+      "exterior-high": true,
+      "exterior-low": true,
+      "entry": true,
+      "door-A101": true,
+      "door-A102": true,
+      "door-A103": true,
+      "door-A104": true,
+      "door-P101": true,
+      "door-P102": true,
+      "door-P103": true,
+      "door-P104": true,
+      "door-V101": true,
+      "door-V102": true,
+      "door-V103": true,
+      "door-V104": true,
+      "door-M101": true,
+      "door-A201": true,
+      "door-A202": true,
+      "door-D201": true,
+      "door-D202": true,
+      "door-S201": true,
+      "door-TERRACE": true
+    },
+    "missing": {}
+  },
+  "clearance_cells_2": {
+    "connected_count": 22624959,
+    "checked": 48,
+    "reachable": {
+      "LOBBY": true,
+      "A101": true,
+      "A102": true,
+      "A103": true,
+      "A104": true,
+      "P101": true,
+      "P102": true,
+      "P103": true,
+      "P104": true,
+      "V101": true,
+      "V102": true,
+      "V103": true,
+      "V104": true,
+      "M101": true,
+      "A201": true,
+      "A202": true,
+      "D201": true,
+      "D202": true,
+      "S201": true,
+      "TERRACE": true,
+      "west-low": true,
+      "west-mid": true,
+      "west-high": true,
+      "east-low": true,
+      "east-mid": true,
+      "east-high": true,
+      "exterior-high": true,
+      "exterior-low": true,
+      "entry": true,
+      "door-A101": true,
+      "door-A102": true,
+      "door-A103": true,
+      "door-A104": true,
+      "door-P101": true,
+      "door-P102": true,
+      "door-P103": true,
+      "door-P104": true,
+      "door-V101": true,
+      "door-V102": true,
+      "door-V103": true,
+      "door-V104": true,
+      "door-M101": true,
+      "door-A201": true,
+      "door-A202": true,
+      "door-D201": true,
+      "door-D202": true,
+      "door-S201": true,
+      "door-TERRACE": true
+    },
+    "missing": {}
+  },
+  "clearance_cells_3": {
+    "connected_count": 20719086,
+    "checked": 48,
+    "reachable": {
+      "LOBBY": true,
+      "A101": true,
+      "A102": true,
+      "A103": true,
+      "A104": true,
+      "P101": true,
+      "P102": true,
+      "P103": true,
+      "P104": true,
+      "V101": true,
+      "V102": true,
+      "V103": true,
+      "V104": true,
+      "M101": true,
+      "A201": true,
+      "A202": true,
+      "D201": true,
+      "D202": true,
+      "S201": true,
+      "TERRACE": true,
+      "west-low": true,
+      "west-mid": true,
+      "west-high": true,
+      "east-low": true,
+      "east-mid": true,
+      "east-high": true,
+      "exterior-high": true,
+      "exterior-low": true,
+      "entry": true,
+      "door-A101": true,
+      "door-A102": true,
+      "door-A103": true,
+      "door-A104": true,
+      "door-P101": true,
+      "door-P102": true,
+      "door-P103": true,
+      "door-P104": true,
+      "door-V101": true,
+      "door-V102": true,
+      "door-V103": true,
+      "door-V104": true,
+      "door-M101": true,
+      "door-A201": true,
+      "door-A202": true,
+      "door-D201": true,
+      "door-D202": true,
+      "door-S201": true,
+      "door-TERRACE": true
+    },
+    "missing": {}
+  }
+}

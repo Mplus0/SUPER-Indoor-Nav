@@ -1,0 +1,15 @@
+{
+  "unknown_cells_unchanged": true,
+  "reference_surface_voxels": 3486285,
+  "changed_cells": 191712,
+  "changed_on_reference_surface": 0,
+  "changed_off_surface": 191712,
+  "raw": {
+    "hit_exact": 983146,
+    "free_on_surface": 13554
+  },
+  "consensus": {
+    "hit_exact": 983146,
+    "free_on_surface": 13554
+  }
+}

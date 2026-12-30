@@ -8,8 +8,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(ROOT/'scripts'), str(ROOT/'src/zhiyi_mapping/src')]
-from evaluate_indoor import clearance, trajectory
-from indoor_truth import truth
+from evaluate_duplex import clearance, trajectory
+from duplex_truth import truth
 
 
 def assess(events, bag, radius):
@@ -31,7 +31,7 @@ def assess(events, bag, radius):
     for event, p in ((start, poses[0]), (ready, poses[-1])):
         if np.linalg.norm(p-event['xyz']) > .05:
             raise ValueError('Bag does not match entry log')
-    points, digest = truth('duplex')
+    points, digest = truth()
     if digest != config['profile']['map_sha256']:
         raise ValueError('Scene mismatch')
     # Exact for nearest distances below 4 m. Avoid a full-building KD-tree.

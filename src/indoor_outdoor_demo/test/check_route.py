@@ -11,14 +11,14 @@ PKG = Path(__file__).resolve().parents[1]
 ROOT = PKG.parents[1]
 sys.path.insert(0, str(PKG/'src'))
 sys.path.insert(0, str(ROOT/'scripts'))
-from indoor_truth import truth
+from duplex_truth import truth
 from indoor_outdoor_demo.mission import Mission
 
 
 def inspect():
     cfg = yaml.safe_load((PKG/'config/entry.yaml').read_text())
     path = np.asarray([cfg['spawn']] + Mission(cfg).goals)
-    points, expected = truth('duplex')
+    points, expected = truth()
     # Distances beyond this search radius are deliberately not reported.
     radius = 3.0
     nearest = []

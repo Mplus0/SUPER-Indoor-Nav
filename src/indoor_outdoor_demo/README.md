@@ -1,12 +1,12 @@
 # 梁萱的前广场入厅与探索交接
 
-基于主仓库 `c9e5733` 的 [团队交接](../../docs/handover.md)。本包仅用于 ROS 1 Noetic 的 Perfect Drone 仿真。范围是从前广场**悬停**进入首层大厅，释放目标并观察第一条探索目标。没有实现地面解锁、起飞或跨楼层导航。现场不得用大厅重置或切换场景代替接管。
+基于主仓库 `919c1c7` 的 [团队交接](../../docs/handover.md)。本包仅用于 ROS 1 Noetic 的 Perfect Drone 仿真。范围是从前广场**悬停**进入首层大厅，释放目标并观察第一条探索目标。没有实现地面解锁、起飞或跨楼层导航。现场不得用大厅重置或切换场景代替接管。
 
 ## 哪些环节可以先做
 
 | 环节 | 现在能做的事 | 仍需确认 |
 |---|---|---|
-| 路线与单测 | 在开发机运行离线检查，或在团队环境做只读预检 | 仿真飞行前由孟佳霖确认 SUPER 版本、模块 B 构建情况和录屏主机 |
+| 路线与单测 | 在开发机运行离线检查，或在团队环境做只读预检 | 以仓库内置 SUPER 和 duplex.launch 为准，组内确认最终集成提交 |
 | 入厅 | 单独跑到大厅并释放 /goal，不依赖房间表或语义导航 | 与郭晓冰、林圆圆错开发目标时段，停用其他导航、RViz 发点和手动控制 |
 | 接管 | 过渡节点注销发布者，输出 handover_ready，保留观察器 | 孟佳霖按下方步骤启动 B。现有流程是分终端启动，若改为自动触发，需另约服务名称、应答与超时 |
 | 交片 | 保留无字原片、事件时间、同轮 bag 和配置 | 原四人方案与新分镜不同，先确认谁合片、谁汇总清单、是否要求单独提交连续接管画面 |
@@ -27,13 +27,16 @@
 ```bash
 python3 -m unittest discover -s src/indoor_outdoor_demo/test -v
 python3 src/indoor_outdoor_demo/test/check_route.py
+python3 src/indoor_outdoor_demo/test/check_manual.py
 ```
 
 静态检查计算每一条线段到原始点云采样点的最短距离，候选包络半径取 0.45 米。该数值不能替代规划轨迹、膨胀图、碰撞或真实净距的检查。完整点云只用于离线评估。
 
+第三条先核对人工图来源、entry 和 LOBBY 坐标，再用不大于 2 cm 的间隔采样折线，按 0.20 m 与 0.30 m 球形栅格邻域统计未知与占据格。检查仅在线下执行，不能把人工图加载给探索节点。另可从项目根目录运行 python3 maps/duplex_manual/verify.py 检查整图连通性。
+
 ## 在团队机器联调
 
-以下为 Linux Bash。先按 [仓库说明](../../docs/docker.md) 准备外部 SUPER、LFS 地图和镜像。请在自己独占的工作卷上运行。若已有仿真，先导出该轮文件。重新创建容器会中断上一轮。
+以下为 Linux Bash。先按 [仓库说明](../../docs/docker.md) 准备 LFS 地图和镜像，使用仓库内置 SUPER。请在自己独占的工作卷上运行。若已有仿真，先导出该轮文件。重新创建容器会中断上一轮。
 
 ### 1 编译和启动前广场
 
@@ -68,7 +71,7 @@ docker compose exec nav bash /project/docker/nav.sh exec roslaunch indoor_outdoo
 
 ### 3 终端 C 接管
 
-只在终端 B 显示 handover_ready 后执行。保留终端 A、B 和容器。先核实 Publishers 为空，Subscribers 含 /fsm_node，再执行第二段。不要在这里运行单层 collect_indoor.sh。
+只在终端 B 显示 handover_ready 后执行。保留终端 A、B 和容器。先核实 Publishers 为空，Subscribers 含 /fsm_node，再执行第二段。不要重复运行 collect_duplex.sh 或加载人工图。
 
 ```bash
 read -rp '粘贴终端 A 打印的 entry-轮次名 ' run
@@ -76,11 +79,13 @@ docker compose exec nav bash /project/docker/nav.sh exec rostopic info /goal
 ```
 
 ```bash
-docker compose exec nav bash /project/docker/nav.sh exec roslaunch zhiyi_mapping indoor.launch \
-  output:="/ws/results/$run"
+docker compose exec nav bash /project/docker/nav.sh exec roslaunch zhiyi_mapping duplex.launch \
+  output:="/ws/results/$run/B"
 ```
 
-留意终端 B 的 exploration_goal 与 response_observed。若未启动 B，观察超时只表示没有确认接管，已有入厅证据会保留。若模块 B 初始化报错，保留当时的位姿和原因，不能重置到大厅补录。双层入厅不计入单层覆盖率实验。
+留意终端 B 的 exploration_goal 与 response_observed。若未启动 B，观察超时只表示没有确认接管，已有入厅证据会保留。若模块 B 初始化报错，保留当时的位姿和原因，不能重置到大厅补录。入厅交接与大厅起始的探索覆盖率分开统计。
+
+确认无人机开始向探索目标移动后，保持建图节点运行，可在另一终端调用 `docker compose exec nav bash /project/docker/nav.sh exec rosservice call /zhiyi_map/save` 保存局部建图快照。仅观察接管时无需等待完整探索结束。
 
 ### 4 评估和导出
 
@@ -88,7 +93,7 @@ docker compose exec nav bash /project/docker/nav.sh exec roslaunch zhiyi_mapping
 
 ```bash
 docker compose exec nav bash /project/docker/nav.sh exec bash -ec \
-  'cd "/ws/results/$1"; python3 /project/src/indoor_outdoor_demo/scripts/assess_entry.py entry-*.jsonl flight.bag > entry_metrics.json' _ "$run"
+  'cd "/ws/results/$1"; python3 /project/src/indoor_outdoor_demo/scripts/assess_entry.py entry-*.jsonl flight.bag > metrics.json; python3 /project/src/indoor_outdoor_demo/test/check_manual.py . > map_route.json' _ "$run"
 mkdir -p outputs
 docker compose cp "nav:/ws/results/$run" outputs/
 git rev-parse HEAD > "outputs/$run/project_commit.txt"
@@ -100,6 +105,6 @@ git rev-parse HEAD > "outputs/$run/project_commit.txt"
 
 按最新分镜预留第 02 镜，15–40 秒。前广场跟拍、穿门 FPV、大厅停稳，标注 duplex、起点、限速和实测交接时间。36 米路径在 1 m/s 限速下无法实时放入 25 秒，保留连续原片，剪辑版如需倍速应明确标注。建议交 1080p、30 fps、H.264 MP4，无字原片与同名字幕，首尾留两秒。示例名为 `02_梁萱_duplex_入厅_r01_v01.mp4`。
 
-- **孟佳霖**，请确认可编译运行的模块 B 和 SUPER 版本。看到 handover_ready 后，谁负责在原容器启动 B？默认 /zhiyi_explore 名称和大厅 START 是否保持？新版分镜由你汇总素材，原方案由我合片，最终谁导出提交？广场悬停起始是否满足验收？
-- **郭晓冰**，我直接用 /goal 执行过渡，按里程计判到达。请确认你这边的导航或语义入口能否在入厅期间不发布 /goal，是否要求统一到达判据？
+- **孟佳霖**，已实测同容器交接。请确认最终集成提交与现场启动 B 的负责人。新版分镜由你汇总素材，原方案由我合片，最终谁导出提交？广场悬停起始是否满足验收？
+- **郭晓冰**，我直接用 /goal 执行过渡，按里程计判到达。请确认你这边的导航或语义入口能否在入厅期间不发布 /goal，是否要求统一到达判据？本地复核使用 nav_targets 的 0.30 米连续 1 秒判据，入厅节点仍独立检查速度。超时不会主动取消规划器目标。
 - **林圆圆**，请确认错开航点/避障演示的时段、最小净距所用半径和成功次数统计口径，以及是否仍由你汇总六项清单。我的同轮 JSONL、bag、实测结果和片段链接交给谁？

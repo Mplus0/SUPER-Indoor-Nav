@@ -1,0 +1,11 @@
+<launch>
+  <!-- Default: read-only simulation preflight, no /goal publisher. -->
+  <arg name="execute" default="false"/>
+  <arg name="output" default="/ws/results/entry"/>
+  <arg name="config" default="$(find indoor_outdoor_demo)/config/entry.yaml"/>
+  <node pkg="indoor_outdoor_demo" type="entry_node.py" name="plaza_entry" output="screen">
+    <rosparam command="load" file="$(arg config)"/>
+    <param name="execute" type="bool" value="$(arg execute)"/>
+    <param name="output" type="str" value="$(arg output)"/>
+  </node>
+</launch>

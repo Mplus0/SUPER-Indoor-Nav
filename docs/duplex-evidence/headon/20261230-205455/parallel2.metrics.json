@@ -1,0 +1,122 @@
+{
+  "case": "parallel2",
+  "map_sha256": "280bb3be1b333af92f28baed86af98616e17912a24d9be9962ed491dce294e2e",
+  "trigger_s": 6.4,
+  "initial_speed_m_s": 1.0279799125297346,
+  "duration_s": 10.77,
+  "arrived": false,
+  "error_m": 4.54850637596975,
+  "max_dt_s": 0.010000000000001563,
+  "static": {
+    "min_sample_m": 0.7742061535654425,
+    "at_s": 10.77,
+    "sample_contact_episodes": 0,
+    "linear_segment_lower_bound_m": 0.768274028362419
+  },
+  "actors": [
+    {
+      "min_sample_m": 1.5236367558216526,
+      "at_s": 8.91,
+      "sample_contact_episodes": 0,
+      "linear_segment_lower_bound_m": 1.5102882486744575,
+      "pass_s": 10.75
+    },
+    {
+      "min_sample_m": 0.832952741349422,
+      "at_s": 10.52,
+      "sample_contact_episodes": 0,
+      "linear_segment_lower_bound_m": 0.8187963052349247,
+      "pass_s": 10.75
+    }
+  ],
+  "goals": [
+    [
+      0.005,
+      -16.0,
+      5.5,
+      1.35
+    ],
+    [
+      3.55,
+      -8.0,
+      5.5,
+      1.35
+    ]
+  ],
+  "actor_messages": 17,
+  "position_plans": 157,
+  "first_two_s_frames": 7,
+  "first_two_s_complete": 7,
+  "scan_pairs": 50,
+  "augmented_frames": 17,
+  "tracking_messages": 50,
+  "frames_with_detections": 17,
+  "frames_matched_by_actor": [
+    15,
+    17
+  ],
+  "matched_rmse_m": [
+    0.01338712253403419,
+    0.002280859822513678
+  ],
+  "lidar": [
+    {
+      "pre_max": 0,
+      "first_s": 6.49,
+      "frames": 15,
+      "peak": 787
+    },
+    {
+      "pre_max": 0,
+      "first_s": 6.49,
+      "frames": 17,
+      "peak": 1566
+    }
+  ],
+  "occ": [
+    {
+      "pre_max": 0,
+      "first_s": 6.6,
+      "frames": 21,
+      "peak": 354
+    },
+    {
+      "pre_max": 0,
+      "first_s": 6.6,
+      "frames": 21,
+      "peak": 369
+    }
+  ],
+  "encounter_s": 10.75,
+  "actual_xyz": [
+    -11.890387647837334,
+    3.120016202688116,
+    1.5739632155871597
+  ],
+  "speed_m_s": 1.1872484056020425,
+  "replan": {
+    "pre": [
+      6.335,
+      8.763455005999905,
+      -11.890387647837334,
+      5.8647475960157545,
+      1.438759758844848
+    ],
+    "post": [
+      10.735,
+      10.739995228107325,
+      -11.890387647837334,
+      3.120055223650334,
+      1.5739629867896743
+    ],
+    "post_count": 17,
+    "change_m": 2.7480204023565076,
+    "actual_vs_post_m": 3.902163298347615e-05
+  },
+  "sample_contacts": 0,
+  "positive_clearance_bound": true,
+  "screen_issues": [
+    "arrival"
+  ],
+  "below_reference_0_50m": []
+}

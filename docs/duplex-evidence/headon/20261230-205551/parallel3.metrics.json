@@ -1,0 +1,143 @@
+{
+  "case": "parallel3",
+  "map_sha256": "280bb3be1b333af92f28baed86af98616e17912a24d9be9962ed491dce294e2e",
+  "trigger_s": 6.43,
+  "initial_speed_m_s": 1.0525111575660797,
+  "duration_s": 11.44,
+  "arrived": false,
+  "error_m": 4.399666870123491,
+  "max_dt_s": 0.010000000000001563,
+  "static": {
+    "min_sample_m": 0.6291759427280728,
+    "at_s": 11.44,
+    "sample_contact_episodes": 0,
+    "linear_segment_lower_bound_m": 0.623585099599958
+  },
+  "actors": [
+    {
+      "min_sample_m": 1.4321356466077226,
+      "at_s": 9.1,
+      "sample_contact_episodes": 0,
+      "linear_segment_lower_bound_m": 1.423656175908811,
+      "pass_s": 11.1
+    },
+    {
+      "min_sample_m": 0.7944107476158131,
+      "at_s": 10.76,
+      "sample_contact_episodes": 0,
+      "linear_segment_lower_bound_m": 0.7856770259631249,
+      "pass_s": 11.1
+    },
+    {
+      "min_sample_m": 1.771481597743362,
+      "at_s": 8.68,
+      "sample_contact_episodes": 0,
+      "linear_segment_lower_bound_m": 1.7641142959439398,
+      "pass_s": 11.1
+    }
+  ],
+  "goals": [
+    [
+      0.01,
+      -16.0,
+      5.5,
+      1.35
+    ],
+    [
+      3.54,
+      -8.0,
+      5.5,
+      1.35
+    ]
+  ],
+  "actor_messages": 19,
+  "position_plans": 163,
+  "first_two_s_frames": 7,
+  "first_two_s_complete": 7,
+  "scan_pairs": 52,
+  "augmented_frames": 19,
+  "tracking_messages": 52,
+  "frames_with_detections": 19,
+  "frames_matched_by_actor": [
+    18,
+    19,
+    17
+  ],
+  "matched_rmse_m": [
+    0.012213963104905167,
+    0.0018598666622488972,
+    0.016058844389726778
+  ],
+  "lidar": [
+    {
+      "pre_max": 0,
+      "first_s": 6.685,
+      "frames": 18,
+      "peak": 873
+    },
+    {
+      "pre_max": 0,
+      "first_s": 6.685,
+      "frames": 19,
+      "peak": 1668
+    },
+    {
+      "pre_max": 0,
+      "first_s": 6.685,
+      "frames": 18,
+      "peak": 618
+    }
+  ],
+  "occ": [
+    {
+      "pre_max": 0,
+      "first_s": 6.805,
+      "frames": 24,
+      "peak": 376
+    },
+    {
+      "pre_max": 0,
+      "first_s": 6.805,
+      "frames": 24,
+      "peak": 364
+    },
+    {
+      "pre_max": 0,
+      "first_s": 6.805,
+      "frames": 24,
+      "peak": 327
+    }
+  ],
+  "encounter_s": 11.1,
+  "actual_xyz": [
+    -12.060648465417101,
+    3.1295062444217345,
+    1.5725812079097667
+  ],
+  "speed_m_s": 1.1267372667637605,
+  "replan": {
+    "pre": [
+      6.415,
+      8.63688305143283,
+      -12.060648465417101,
+      5.971676544179027,
+      1.4335914131670024
+    ],
+    "post": [
+      11.08,
+      11.094997449469854,
+      -12.060648465417101,
+      3.129532420150529,
+      1.5725799629159825
+    ],
+    "post_count": 13,
+    "change_m": 2.8455405529900717,
+    "actual_vs_post_m": 2.6205319830786184e-05
+  },
+  "sample_contacts": 0,
+  "positive_clearance_bound": true,
+  "screen_issues": [
+    "arrival"
+  ],
+  "below_reference_0_50m": []
+}

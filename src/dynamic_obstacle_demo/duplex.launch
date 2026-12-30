@@ -1,0 +1,14 @@
+<launch>
+  <arg name="planner" default="true"/>
+  <arg name="sensor_cloud" default="/cloud_registered"/>
+  <arg name="sim_clock" default="false"/>
+  <param name="use_sim_time" value="$(arg sim_clock)" type="bool"/>
+  <node pkg="perfect_drone_sim" type="perfect_drone" name="perfect_drone" required="true" output="log">
+    <param name="config_path" value="$(env NAV_RUN)/sim.yaml"/>
+    <remap from="/global_pc" to="/debug/ground_truth"/>
+    <remap from="/cloud_registered" to="$(arg sensor_cloud)"/>
+  </node>
+  <node if="$(arg planner)" pkg="super_planner" type="fsm_node" name="fsm_node" required="true" output="log">
+    <param name="config_path" value="$(env NAV_RUN)/super.yaml"/>
+  </node>
+</launch>

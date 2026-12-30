@@ -4,8 +4,8 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace as Box
 
-from src.nav_targets import Pose, resolve_target
-from src.nav_targets.ros1 import check_graph, check_target, goal_message, read_odom
+from src.nav_targets import ArrivalMonitor, Pose, Target, resolve_target
+from src.nav_targets.ros1 import check_graph, check_target, execute, goal_message, read_odom
 
 ROOT = Path(__file__).resolve().parents[1]
 DIGEST = (ROOT.parents[1] / "docker/maps.sha256").read_text().split()[0]
@@ -67,6 +67,43 @@ class RosAdapterTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             check_target(target, "indoor", DIGEST)
         check_target(target, "duplex", "f" * 64)
+
+    def test_burst_preserves_brief_excursion_and_ignores_old_frames(self):
+        class Stamp(float):
+            def __sub__(self, other):
+                return Box(to_sec=lambda: float(self) - float(other))
+
+        clock = Box(now=lambda: Stamp(10))
+        callbacks = []
+
+        def sample(seconds, x):
+            msg = goal_message(message(), Pose(x, 0, 0, 0), Stamp(seconds))
+            callbacks[0](Box(header=msg.header, pose=Box(pose=msg.pose)))
+
+        def subscribe(topic, msg_type, callback):
+            callbacks.append(callback)
+            sample(10, 1)
+            return Box(unregister=lambda: None)
+
+        def publish(goal):
+            clock.now = lambda: Stamp(11)
+            # All samples are delivered before the consumer runs again.
+            for seconds, x in [(10.1, 0), (10.3, 1), (10.4, 0), (10.7, 0),
+                               (10.6, 1), (10.95, 0)]:
+                sample(seconds, x)
+
+        pub = Box(get_num_connections=lambda: 1, publish=publish, unregister=lambda: None)
+        ros = Box(Subscriber=subscribe, Publisher=lambda *a, **kw: pub, Time=clock,
+                  get_name=lambda: "/mine", is_shutdown=lambda: False)
+        pubs = {"/lidar_slam/odom": ["/perfect_drone"], "/planning/pos_cmd": ["/fsm_node"]}
+        subs = {"/goal": ["/fsm_node"], "/planning/pos_cmd": ["/perfect_drone"]}
+        monitor = ArrivalMonitor(Target(Pose(0, 0, 0, 0)), radius=0.3, hold=0.5,
+                                 timeout=2, max_gap=1)
+        result = {}
+        execute(ros, Box(getSystemState=lambda: (pubs, subs, [])), message, object, monitor, result)
+        self.assertEqual(result["status"], "arrived")
+        self.assertAlmostEqual(result["elapsed_s"], 0.95)
+        self.assertAlmostEqual(result["held_s"], 0.55)
 
     def test_graph_requires_simulator_planner_and_exclusive_goal(self):
         pubs = {"/lidar_slam/odom": ["/perfect_drone"],

@@ -4,9 +4,9 @@ import math
 import os
 import re
 import time
-from collections import deque
 from dataclasses import asdict
 from pathlib import Path
+from queue import Empty, SimpleQueue
 
 from . import ArrivalMonitor, Pose
 
@@ -64,8 +64,10 @@ def check_graph(state, own_name):
 
 def execute(ros, master, pose_type, odom_type, monitor, output):
     """Subscribe before sending. Measure hold with sensor stamps and timeout with wall time."""
-    inbox = deque(maxlen=1)
-    sub = ros.Subscriber(ODOM, odom_type, inbox.append, queue_size=1)
+    # Preserve intermediate excursions outside the arrival radius even if a
+    # burst of odometry arrives during a single scheduling interval.
+    inbox = SimpleQueue()
+    sub = ros.Subscriber(ODOM, odom_type, inbox.put)
     pub = ros.Publisher(GOAL, pose_type, queue_size=1, latch=False)
     try:
         deadline = time.monotonic() + 15
@@ -73,13 +75,14 @@ def execute(ros, master, pose_type, odom_type, monitor, output):
         # goal subscribers so it cannot be the only recipient of this one-shot goal.
         expected = check_graph(master.getSystemState(), ros.get_name())
         while not ros.is_shutdown() and time.monotonic() < deadline:
-            if pub.get_num_connections() >= expected and inbox:
-                sample = inbox.pop()
-                age = (ros.Time.now() - sample.header.stamp).to_sec()
-                if 0 <= age <= monitor.max_gap:
-                    initial = read_odom(sample)
-                    break
-            time.sleep(0.01)
+            try:
+                sample = inbox.get(timeout=0.05)
+            except Empty:
+                continue
+            age = (ros.Time.now() - sample.header.stamp).to_sec()
+            if pub.get_num_connections() >= expected and 0 <= age <= monitor.max_gap:
+                initial = read_odom(sample)
+                break
         else:
             raise RuntimeError("等待目标订阅者或新鲜里程计超时，未下发")
 
@@ -95,19 +98,21 @@ def execute(ros, master, pose_type, odom_type, monitor, output):
         output["published"] = True
         previous = 0.0
         while not ros.is_shutdown():
-            if time.monotonic() - started >= monitor.timeout:
+            remaining = monitor.timeout - (time.monotonic() - started)
+            if remaining <= 0:
                 output.update(monitor.update(monitor.timeout))
                 return
-            if not inbox:
-                time.sleep(0.005)
+            try:
+                sample = inbox.get(timeout=min(0.05, remaining))
+            except Empty:
                 continue
-            sample = inbox.pop()
             t = (sample.header.stamp - stamp).to_sec()
             age = (ros.Time.now() - sample.header.stamp).to_sec()
-            if t <= previous or age < 0 or age > monitor.max_gap:
+            if t <= previous or age < 0:
                 continue
             previous = t
-            output.update(monitor.update(t, read_odom(sample)))
+            pose = read_odom(sample) if age <= monitor.max_gap else None
+            output.update(monitor.update(t, pose))
             if output["finished"]:
                 return
         raise RuntimeError("ROS 已关闭")

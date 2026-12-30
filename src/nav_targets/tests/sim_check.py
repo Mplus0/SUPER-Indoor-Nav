@@ -62,14 +62,31 @@ def check(mode, launch):
     result = json.loads(proc.stdout)
     result.update(observed_goals=len(goals), observed_commands=len(commands),
                   occupancy_frames=len(occupied), odometry_frames=len(odometry), check_mode=mode)
-    print(json.dumps(result, ensure_ascii=False), flush=True)
     if proc.returncode or result["status"] != "arrived":
-        raise RuntimeError("arrival not confirmed")
+        raise RuntimeError("arrival not confirmed: " + json.dumps(result, ensure_ascii=False))
     if len(goals) != 1 or not any(c.header.stamp >= goals[0].header.stamp for c in commands):
         raise RuntimeError("expected exactly one goal and subsequent planner commands")
-    p = goals[0].pose.position
-    if goals[0].header.frame_id != "world" or (p.x, p.y, p.z) != (-16, 4.68, 1.35):
+    goal = goals[0]
+    p, q = goal.pose.position, goal.pose.orientation
+    if (goal.header.frame_id != "world" or (p.x, p.y, p.z) != (-16, 4.68, 1.35)
+            or not math.isclose(2 * math.atan2(q.z, q.w), 1.5707963)):
         raise RuntimeError("unexpected goal on the wire")
+    # Cross-check the CLI's hold window with the independent recorder.
+    first = result["elapsed_s"] - result["held_s"]
+    times = []
+    for msg in odometry:
+        t = (msg.header.stamp - goal.header.stamp).to_sec()
+        if first - 1e-8 <= t <= result["elapsed_s"] + 1e-8:
+            v = msg.pose.pose.position
+            error = math.dist((p.x, p.y, p.z), (v.x, v.y, v.z))
+            if msg.header.frame_id != "world" or not error <= result["settings"]["radius"]:
+                raise RuntimeError("out-of-tolerance odometry during hold")
+            times.append(t)
+    if (not times or times[-1] - times[0] < result["settings"]["hold"]
+            or any(not 0 < b-a <= result["settings"]["max_gap"] for a, b in zip(times, times[1:]))):
+        raise RuntimeError("insufficient continuous odometry during hold")
+    result["verified_hold_frames"] = len(times)
+    return result
 
 
 if __name__ == "__main__":
@@ -78,21 +95,27 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if os.environ.get("SCENE") != "indoor" or rosgraph.is_master_online():
         sys.exit("Use a fresh indoor container without an existing ROS master")
+    # Keep the X server alive until roslaunch has shut down all OpenGL clients.
+    if not os.environ.get("DISPLAY"):
+        os.execvp("xvfb-run", ["xvfb-run", "-a", sys.executable, "-B", __file__, args.mode])
     logfile = Path("/ws") / ("nav-check-" + args.mode + ".log")
     with logfile.open("w") as stream:
         launch = subprocess.Popen(["bash", "/project/docker/nav.sh", "sim"],
                                   stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
         try:
-            check(args.mode, launch)
+            result = check(args.mode, launch)
         except Exception:
             print(logfile.read_text(errors="replace")[-3000:], file=sys.stderr)
             raise
         finally:
             rospy.signal_shutdown("check complete")
             if launch.poll() is None:
-                os.killpg(launch.pid, signal.SIGINT)
+                launch.send_signal(signal.SIGINT)
                 try:
-                    launch.wait(timeout=15)
+                    launch.wait(timeout=25)
                 except subprocess.TimeoutExpired:
                     os.killpg(launch.pid, signal.SIGKILL)
                     launch.wait()
+            if launch.returncode:
+                raise RuntimeError(f"roslaunch exited with code {launch.returncode}")
+    print(json.dumps(result, ensure_ascii=False), flush=True)

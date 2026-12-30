@@ -3,6 +3,7 @@ import argparse
 from encounters import REACTIVE,CORNERS
 import csv
 import json
+import os
 from hashlib import sha256
 from datetime import datetime
 from pathlib import Path
@@ -17,7 +18,7 @@ SPATIAL_MODES=('parallel2','parallel3','sidestep','pause',*REACTIVE)
 
 def docker(*args, **options):
     if args[0]=='compose':
-        args=('compose','-p','duplex-avoidance',*args[1:])
+        args=('compose','-p',os.environ.get('COMPOSE_PROJECT_NAME','duplex-avoidance'),*args[1:])
     return sp.run(['docker', *args], cwd=ROOT, **options)
 
 
@@ -47,14 +48,14 @@ def run(mode, folder, lidar=False, rviz=False, sim_clock=False, headon=False,
         sources={p:sha256(Path(__file__).with_name(p).read_bytes()).hexdigest()
                  for p in ('predict.py','headon.py','lidar_scene.py','scenario.py',
                            'spatial_guard.py','sim_clock.py','encounters.py','turn_gate.py','headon_sim.py','display.py')}
-        config=dict(scene='duplex',baseline='919c1c7',mode=mode,decay=decay,prediction=prediction,noise_seed=noise_seed,
+        revision=sp.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
+        config=dict(scene='duplex',baseline=revision,mode=mode,decay=decay,prediction=prediction,noise_seed=noise_seed,
                     rviz=rviz,sim_clock=sim_clock,sources=sources)
         (folder/(mode+'.inputs.json')).write_text(json.dumps(config,indent=2)+'\n')
     cid = docker('compose', 'run', '--rm', '-d', '--no-deps', '-e', 'SCENE=duplex',
                  *(['-e','HEADON_DECAY='+decay,'-e','CORRIDOR_GEOMETRY='+('corner' if mode in CORNERS else 'hall'),'-e','HEADON_PREDICTION='+prediction,
                     '-e','HEADON_NOISE_SEED='+str(noise_seed)] if headon else []),
-                 'nav', *(['exec','xvfb-run','-a','-s','-screen 0 1280x800x24 -nolisten tcp +extension GLX',
-                           'python3','-B','/project/src/dynamic_obstacle_demo/headon_sim.py'] if headon else ['sim']),
+                 'nav', 'headon' if headon else 'sim',
                  *(['sensor_cloud:=/corridor/raw'] if lidar else []),
                  *(['sim_clock:=true'] if sim_clock else []),
                  stdout=sp.PIPE, check=True, text=True).stdout.strip()

@@ -1,12 +1,11 @@
 """Isolated indoor settings for the head-on experiment. Never edit upstream YAML."""
 import os
 from pathlib import Path
-import subprocess
 import sys
 import yaml
 
 assert os.environ['SCENE']=='duplex'
-subprocess.run(['python3','/project/docker/configure.py'],check=True)
+# docker/nav.sh headon prepares the base YAML and the virtual display.
 source=Path(os.environ['NAV_RUN'])
 cfg=yaml.safe_load((source/'super.yaml').read_text())
 run=source/'headon'

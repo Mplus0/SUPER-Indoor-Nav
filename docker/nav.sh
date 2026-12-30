@@ -37,8 +37,8 @@ if [[ -f devel/setup.bash ]]; then source devel/setup.bash; fi
 case "$action" in
   shell) exec bash "$@";;
   exec) exec "$@";;
-  sim|smoke|check|rviz) ;;
-  *) echo 'Use build | check | smoke | sim | rviz | shell | exec COMMAND' >&2; exit 2;;
+  sim|headon|smoke|check|rviz) ;;
+  *) echo 'Use build | check | smoke | sim | headon | rviz | shell | exec COMMAND' >&2; exit 2;;
 esac
 if [[ ! -x devel/lib/super_planner/fsm_node || ! -x devel/lib/perfect_drone_sim/perfect_drone ]]; then
   echo 'Run docker compose run --rm nav build first.' >&2; exit 1
@@ -72,5 +72,6 @@ done
 case "$action" in
   check) exit 0;;
   smoke) exec python3 -u /project/docker/smoke.py;;
+  headon) exec python3 -B /project/src/dynamic_obstacle_demo/headon_sim.py "$@";;
   sim) exec roslaunch /project/docker/zhiyi.launch "$@";;
 esac

@@ -36,6 +36,18 @@ MARSIM_INF_POINTS=1 MARSIM_MATCH_VOXEL=1 docker compose up -d nav
 
 使用 `--wait` 时，进程等待到达、暂停完成或取消完成，默认等待 180 s，可用 `--timeout` 调整。退出码 0 表示达到本次命令的预期状态，1 表示任务进入其他终态，2 表示请求被拒绝、通信失败或客户端等待超时。**客户端超时或按 Ctrl+C 不会撤销已接收的任务**。请先查询状态，需要时显式取消。结束后在同一 Compose 项目执行 `docker compose down`。
 
+## 房间选择界面
+
+1. 按上文在终端 A 启动常驻服务，等日志显示 `Navigation ready`。在终端 B 进入仓库根目录，使用同一个 Compose 项目运行：
+
+   ```bash
+   ./scripts/navigate.sh ui
+   ```
+
+2. 输入房号、中文房名或列表序号，例如选 `A202`（版画工作室）。界面会显示当前目标、导航进度和到达或失败结果。等待期间不能在同一界面换房；按 `Ctrl+C` 只退出界面，不会自动取消已受理的任务。
+
+Windows 下通过 WSL 运行时，确保 `scripts/navigate.sh` 使用 LF 换行。
+
 ## 调用约定
 
 所有服务均位于 `/duplex_nav/`。响应为 `bool success` 及携带 JSON 的 `string message`。成功表示请求已受理，任务结果以状态为准。Python 客户端返回字典，请求被拒绝时抛出 ValueError。

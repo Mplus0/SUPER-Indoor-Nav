@@ -1,0 +1,17 @@
+# world, metres and radians. Initial pose is a hover, not a ground takeoff.
+spawn: [-16.0, -32.6, 1.63]
+yaw: 1.5707963267948966
+# Survey anchors for the transition only. No reference input to the explorer.
+anchors:
+  - [-16.0, -6.0, 1.35]
+  - [-16.0, 3.48, 1.35]
+step_m: 4.0
+spawn_tol_m: 0.15
+via_tol_m: 0.40
+arrival_m: 0.20
+settle_mps: 0.08
+settle_s: 0.8
+odom_timeout_s: 0.6
+leg_timeout_s: 25.0
+handover_timeout_s: 120.0
+explorer: /zhiyi_explore

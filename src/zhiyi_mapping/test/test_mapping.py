@@ -7,7 +7,8 @@ from unittest.mock import patch
 
 import numpy as np
 
-from zhiyi_mapping.frontier import Planner, LEVELS, reachable, viewpoints
+from zhiyi_mapping.frontier import Planner, LEVELS, reachable, subgoal, viewpoints
+from zhiyi_mapping.guide import Survey, duplex_guide
 from zhiyi_mapping.grid import (FREE, OCCUPIED, UNKNOWN, R, SHAPE, Kernels,
                                 centres, load_grid, save_grid)
 
@@ -54,6 +55,32 @@ class MappingTests(unittest.TestCase):
         self.kernel.integrate(self.grid, centres([40,50,20]), centres([[360,50,20]]))
         self.assertEqual(self.grid[20,50,199],FREE)
         self.assertEqual(self.grid[20,50,200],UNKNOWN)
+
+    def test_transient_door_hit_and_wall(self):
+        eye = centres([40,50,20])
+        doorway, wall = centres([[50,50,20], [65,50,20]])
+        rays = np.tile(wall, (80,1))
+        self.kernel.integrate(self.grid,eye,np.vstack((rays,doorway,doorway)))
+        for _ in range(19):
+            self.kernel.integrate(self.grid,eye,rays)
+        self.assertEqual(self.grid[20,50,50], OCCUPIED)
+        # The second hit wins over a bundle of traversals and raises the threshold.
+        self.kernel.integrate(self.grid,eye,np.vstack((rays,doorway)))
+        for _ in range(4):
+            self.kernel.integrate(self.grid,eye,rays)
+        self.assertEqual(self.grid[20,50,50], OCCUPIED)
+        self.kernel.integrate(self.grid,eye,rays)
+        self.assertEqual(self.grid[20,50,50], FREE)
+        for _ in range(80):
+            self.kernel.integrate(self.grid,eye,centres([[100,50,20]]))
+        self.assertEqual(self.grid[20,50,65], OCCUPIED)
+
+    def test_no_return_and_grazing_rays_do_not_erase(self):
+        eye = centres([40,50,20])
+        self.kernel.integrate(self.grid,eye,centres([[50,50,20]]))
+        for _ in range(50):
+            self.kernel.integrate(self.grid,eye,centres([[360,50,20],[52,50,20]]))
+        self.assertEqual(self.grid[20,50,50], OCCUPIED)
         self.assertEqual(self.grid[20,50,360],UNKNOWN)
 
     def test_astar_detour_and_corner(self):
@@ -68,6 +95,38 @@ class MappingTests(unittest.TestCase):
         self.assertIsNone(self.kernel.astar(np.eye(2,dtype=bool),(0,0),(1,1)))
         cost,_ = self.kernel.astar(np.ones((3,3),bool),(0,0),(2,2))
         self.assertAlmostEqual(cost,2*math.sqrt(2)*R)
+
+    def test_late_outlier_and_repeated_hits(self):
+        eye = centres([40,50,20])
+        for _ in range(30):
+            self.kernel.integrate(self.grid,eye,centres([[60,50,20]]))
+        for state in (FREE, FREE, OCCUPIED):
+            self.kernel.integrate(self.grid,eye,centres([[50,50,20]]))
+            self.assertEqual(self.grid[20,50,50],state)
+
+    def test_guided_view_uses_live_space_and_excludes_previous_views(self):
+        area = Survey('test',(-10.,0.,0.,10.),2)
+        pose = [-5.,1.,1.35]
+        self.assertIsNone(area.select(self.grid,pose))
+        self.grid[28:51,400:500,400:500] = FREE
+        self.assertIsNone(area.select(self.grid,pose))
+        self.grid[28:51,480:500,400:500] = UNKNOWN
+        first = area.select(self.grid,pose)
+        second = area.select(self.grid,pose)
+        self.assertGreater(first[1],5.)
+        self.assertLess(first[1],7.5)
+        self.assertGreater(np.linalg.norm(first-second),3.5)
+        self.assertIsNone(area.select(self.grid,pose))
+
+    def test_guide_and_frontier_handoffs(self):
+        stages = list(duplex_guide())
+        heights = [p[2] for p in stages if not isinstance(p, Survey)]
+        self.assertLess(max(np.abs(np.diff(heights))),2.)
+        self.assertGreater(heights[-1],5.)
+        self.assertEqual(len({p.name for p in stages if isinstance(p, Survey)}),19)
+        path = [(0,x) for x in range(80)]
+        self.assertEqual(subgoal(path[:56]),(0,55))
+        self.assertEqual(subgoal(path),(0,50))
 
     def test_frontiers_respect_known_component_and_vertical_clearance(self):
         z = LEVELS[0]
@@ -98,6 +157,18 @@ class MappingTests(unittest.TestCase):
         self.assertFalse(mask[30,48])
         self.assertIsNone(reachable(volume,start,.3,LEVELS[0]))
         self.assertIsNone(reachable(volume,(22,15),.3,z))
+
+    def test_viewpoint_gain_stops_at_wall(self):
+        z = LEVELS[0]
+        volume = self.grid[:,:60,:100]
+        volume[:,:,:50] = FREE
+        mask = np.zeros((60,100),bool)
+        mask[:,:46] = True
+        self.assertTrue(viewpoints(volume,mask,z))
+        # A frontier remains above the wall, but all three horizontal
+        # observation slices are occluded from the candidate viewpoints.
+        volume[z-3:z+4,:,48] = OCCUPIED
+        self.assertFalse(viewpoints(volume,mask,z))
         self.assertIsNone(reachable(volume,(30,48),.3,z))
 
     @patch('zhiyi_mapping.frontier.viewpoints')

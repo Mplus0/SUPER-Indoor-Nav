@@ -105,6 +105,27 @@ Mac 和无显示器主机默认走 Xvfb + Mesa llvmpipe。GLFW 即使隐藏窗�
 
 配置目标为 10 Hz。软件渲染在这台 Mac 上未达到目标，不能据此认定符合高速控制要求。建议在目标 Linux GPU 主机上先重跑 smoke，再用 `rostopic hz` 与 rosbag 做至少一分钟的稳态测试，同时观察消息延迟、漏帧和规划耗时。
 
+### Linux 无头 GPU 渲染
+
+适用于 x86_64、NVIDIA Container Toolkit 和已构建的 `zhiyi-noetic:dev`。先查看进程、利用率和显存，选择空闲的非桌面卡。下例的编号 0 需按本机调整。独立 Compose 项目会创建新的 Catkin 工作卷，第一次需要编译。
+
+```bash
+nvidia-smi
+bash scripts/prepare_virtualgl.sh
+export COMPOSE_PROJECT_NAME=zhiyi-headless
+export COMPOSE_FILE=compose.yaml:compose.headless.yaml
+export NAV_GPU=0 MARSIM_INF_POINTS=1 MARSIM_MATCH_VOXEL=1
+docker compose run --rm -T nav build
+docker compose run --rm -T nav smoke
+docker compose up -d nav
+bash scripts/collect_duplex.sh --guided --timeout 180
+docker compose down
+```
+
+准备脚本下载并校验 VirtualGL 3.1.4 和 libXv 两个 amd64 包，只解压到忽略目录 `outputs/virtualgl`。宿主机需有 curl 和 dpkg-deb。容器内 Xvfb 创建虚拟屏幕，Perfect Drone 通过 VirtualGL 的 EGL 后端渲染，`egl0` 对应容器内的单张可见卡。无需设置 DISPLAY、挂载宿主 X11 socket 或修改桌面权限。
+
+核对日志中的 `OpenGL renderer string` 和 `Observed lidar`。EGL 探测失败会提示并回退到软件 Xvfb。若 Docker 本身无法分配 GPU，使用同一项目名执行 `export COMPOSE_FILE=compose.yaml` 后重新启动服务，可沿用已编译的工作卷。结束后可用 `unset COMPOSE_FILE COMPOSE_PROJECT_NAME NAV_GPU MARSIM_INF_POINTS MARSIM_MATCH_VOXEL` 恢复默认环境。
+
 ### Linux X11 桌面与可选 NVIDIA
 
 需要本地 X11/XWayland 会话和 xauth。以下方式适用于当前用户 UID 1000，与镜像 nav 用户一致。其他 UID 需让容器 UID 1000 可以读取临时授权文件，例如使用文件 ACL。不要关闭 X 服务器访问控制。

@@ -1,0 +1,13 @@
+# Optional Linux NVIDIA backend. No host DISPLAY, X socket or desktop permissions.
+services:
+  nav:
+    environment:
+      NAV_HEADLESS: "1"
+      NVIDIA_DRIVER_CAPABILITIES: graphics,utility,compute
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${NAV_GPU:?Select an idle GPU with nvidia-smi}"]
+              capabilities: [gpu]

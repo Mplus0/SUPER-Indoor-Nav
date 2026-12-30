@@ -3,6 +3,7 @@
   <arg name="live" default="true"/>
   <arg name="explore" default="$(arg live)"/>
   <arg name="timeout" default="900.0"/>
+  <arg name="guided" default="false"/>
   <node pkg="zhiyi_mapping" type="map_node.py" name="zhiyi_map" output="screen" required="true">
     <param name="output" value="$(arg output)"/>
     <param name="live" value="$(arg live)"/>
@@ -11,6 +12,7 @@
         output="screen" required="true">
     <param name="output" value="$(arg output)"/>
     <param name="timeout" value="$(arg timeout)"/>
+    <param name="guided" value="$(arg guided)"/>
     <param name="clearance" value="0.30"/>
     <param name="stall" value="8.0"/>
     <param name="cooldown" value="35.0"/>

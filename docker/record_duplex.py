@@ -63,14 +63,15 @@ def terminate(process):
             raise RuntimeError('Timed out closing '+str(process.args))
 
 
-def launch(folder, live, timeout=900):
+def launch(folder, live, timeout=900, guided=False):
     with (folder/('launch.log' if live else 'reload.log')).open('w') as log:
         return subprocess.Popen(['roslaunch','--screen','zhiyi_mapping','duplex.launch',
-                                 'output:='+str(folder),'live:='+str(live).lower(),f'timeout:={timeout}.0'],
+                                 'output:='+str(folder),'live:='+str(live).lower(),f'timeout:={timeout}.0',
+                                 'guided:='+str(guided).lower()],
                                 stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
 
 
-def record(folder, clouds, timeout):
+def record(folder, clouds, timeout, guided):
     topics = ['/lidar_slam/odom','/goal','/planning/pos_cmd']
     if clouds:
         topics.append('/cloud_registered')
@@ -89,7 +90,7 @@ def record(folder, clouds, timeout):
                 raise RuntimeError('Recorder not ready')
             time.sleep(.2)
         time.sleep(1)
-        process = launch(folder,True,timeout)
+        process = launch(folder,True,timeout,guided)
         try:
             events = folder/'events.jsonl'
             deadline = time.monotonic()+timeout+120
@@ -139,6 +140,7 @@ if __name__=='__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('folder',type=Path)
     parser.add_argument('--clouds',action='store_true')
+    parser.add_argument('--guided',action='store_true',help='Use duplex area, doorway and stair priors')
     parser.add_argument('--timeout',type=int,default=900,help='Exploration time limit in seconds')
     args = parser.parse_args()
     if os.environ['SCENE']!='duplex':
@@ -149,5 +151,5 @@ if __name__=='__main__':
     await_simulator()
     for name in ('source.sha256','sim.yaml','super.yaml'):
         shutil.copyfile(Path('/ws/run/duplex')/name,args.folder/name)
-    record(args.folder,args.clouds,args.timeout)
+    record(args.folder,args.clouds,args.timeout,args.guided)
     reload_check(args.folder)

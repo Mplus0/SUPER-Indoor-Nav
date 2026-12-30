@@ -7,11 +7,12 @@ from scipy import ndimage as nd
 from .grid import FREE, UNKNOWN, OCCUPIED, HOVER_Z, R, cells, Kernels
 
 LEVELS = tuple(cells([0,0,h])[2] for h in HOVER_Z)
-MAX_STEPS = 35
+MAX_STEPS = 50
 
 
 def subgoal(path):
-    return tuple(path[min(len(path)-1, MAX_STEPS)])
+    # Do not schedule another stop for a short tail on the same route.
+    return tuple(path[-1] if len(path) <= MAX_STEPS+10 else path[MAX_STEPS])
 
 
 def reachable(grid, start, clearance, z):
@@ -56,14 +57,18 @@ def viewpoints(grid, mask, z):
     if not stops.any():
         return []
     distance, nearest = nd.distance_transform_edt(~stops, return_indices=True)
-    # Integral image of unknown voxels in the flight band.
-    table = np.pad(unknown.sum(axis=0, dtype=np.int64), ((1,0),(1,0))).cumsum(0).cumsum(1)
+    # Count only unknown space visible along rays from the proposed stop.
+    # A square sum also rewards cells behind walls, revisiting mapped rooms.
+    angle = np.arange(72)*np.pi/36
+    radii = np.arange(1,61)
+    dy,dx = np.rint(np.array([np.sin(angle),np.cos(angle)])[:,:,None]*radii).astype(int)
+    slices = np.pad(band[3:10:3], ((0,0),(60,60),(60,60)), constant_values=OCCUPIED)
     views = {}
     for i in np.flatnonzero((sizes>=10) & (distance[cy,cx]<=10)):
         v,u = nearest[:,cy[i],cx[i]]
-        a,b = max(0,v-15), min(mask.shape[0],v+16)
-        c,d = max(0,u-15), min(mask.shape[1],u+16)
-        gain = int(table[b,d]-table[a,d]-table[b,c]+table[a,c])
+        rays = slices[:,v+60+dy,u+60+dx]
+        visible = ~np.maximum.accumulate(rays==OCCUPIED,axis=2)
+        gain = int(np.count_nonzero((rays==UNKNOWN) & visible))
         if gain >= 100:
             views[(int(v),int(u))] = gain
     return list(views.items())
@@ -88,21 +93,22 @@ class Planner:
 
     def choose(self, grid, mask, start, now, z):
         self.failed = [(p,t) for p,t in self.failed if t>now]
+        # Remember intermediate observation stops too, including the initial scan.
+        if not self.visited or not near(self.visited[-1],start,.4):
+            self.visited.append(start)
         if self.target is not None:
-            if near(self.target, start, .4):
-                self.visited.append(self.target)
-            elif mask[self.target]:
+            if not near(self.target,start,.4) and mask[self.target]:
                 result = self.kernel.astar(mask,start,self.target)
                 if result:
                     return 'track', result
-            else:
+            elif not mask[self.target]:
                 self.failed.append((self.target,now+self.cooldown))
             self.target = None
 
         candidates = []
         waiting = False
         for goal, gain in viewpoints(grid,mask,z):
-            if near(goal,start,1.) or any(near(goal,p,1.5) for p in self.visited):
+            if any(near(goal,p,1.5) for p in self.visited):
                 continue
             if any(near(goal,p,1.) for p,_ in self.failed):
                 waiting = True

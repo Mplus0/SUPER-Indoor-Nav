@@ -7,11 +7,14 @@
 #include <tuple>
 #include <vector>
 
-// Coordinates in voxel units. Static surfaces take precedence over traversals.
+// Per-frame evidence for tentative obstacles. A hit wins the vote in its frame.
+// Confirmed surfaces and occupied cells from a loaded v2 map are immutable.
 // Return the number of usable rays so empty observations never advance time.
 extern "C" int integrate(uint8_t* grid, const int* size, const double* eye,
-                         const double* ends, int count) {
+                         const double* ends, int count, uint8_t* hits, uint8_t* passes) {
     int valid = 0;
+    constexpr uint8_t occupied = 2, traversed = 3, hit = 4;
+    std::vector<int> touched;
     const int stride[] = {1, size[0], size[0]*size[1]};
     for (int n=0; n<count; ++n, ends+=3) {
         int cell[3], last[3], step[3];
@@ -38,11 +41,21 @@ extern "C" int integrate(uint8_t* grid, const int* size, const double* eye,
         int index = cell[0]+stride[1]*cell[1]+stride[2]*cell[2];
         while (true) {
             if (std::equal(cell, cell+3, last)) {
-                if (!miss) grid[index] = 2;
+                if (!miss) {
+                    if (grid[index] < traversed) touched.push_back(index);
+                    grid[index] = hit;
+                }
                 else if (!grid[index]) grid[index] = 1;
                 break;
             }
             if (!grid[index]) grid[index] = 1;
+            // Don't clear on a no-return ray or a neighbouring surface return.
+            if (grid[index] < traversed && hits[index] < 3 && !miss &&
+                     (std::abs(cell[0]-last[0]) >= 3 || std::abs(cell[1]-last[1]) >= 3 ||
+                      std::abs(cell[2]-last[2]) >= 3)) {
+                touched.push_back(index);
+                grid[index] = traversed;
+            }
             double t = std::min({next[0],next[1],next[2]});
             bool outside = false;
             for (int i=0; i<3; ++i) {
@@ -56,6 +69,16 @@ extern "C" int integrate(uint8_t* grid, const int* size, const double* eye,
             }
             if (outside) break;
         }
+    }
+    for (int i : touched) {
+        if (grid[i] == hit) {
+            if (hits[i] < 3) ++hits[i];
+        } else {
+            if (passes[i] < 24) ++passes[i];
+        }
+        // Even a late outlier must be checked against prior observations.
+        // Keep the hit count after clearing so repeated returns restore the wall.
+        grid[i] = hits[i] && passes[i] < std::max(20, 12*hits[i]) ? occupied : 1;
     }
     return valid;
 }

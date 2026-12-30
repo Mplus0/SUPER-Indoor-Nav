@@ -127,7 +127,8 @@ def evaluate(folder, radius):
     points,digest = truth()
     if (folder/'source.sha256').read_text().strip() != digest:
         raise ValueError('The recorded scene and duplex reference have different SHA-256 values')
-    return dict(scene="duplex", start_floor=start["floor"], scene_sha256=digest, radius_m=radius, resolution_m=R,
+    return dict(scene="duplex", start_floor=start["floor"], guided=start.get('guided',False),
+                scene_sha256=digest, radius_m=radius, resolution_m=R,
                 elapsed_s=float(t[-1]-t[0]), max_odom_gap_s=float(np.diff(t).max()),
                 stop_reason=stop['reason'], map_stamp=stamp,
                 stalls=sum(e['event']=='stalled' for e in events),

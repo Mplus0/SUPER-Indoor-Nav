@@ -1,6 +1,6 @@
-# 模块 B · 双层建图、分楼层探索与验收交接
+# 模块 B · 空图建图、分层探索与双层引导采集
 
-本次交接提供代码、[语义点表与静态校验结果](rooms.md)和复现步骤。双层点云的 20 个目标点已通过静态校验，模块 B 已在 Noetic 容器中编译并通过 6 项合成网格测试。静态预检只覆盖仿真与规划链路，分楼层探索短测见[验收记录](duplex_acceptance.md)。下列命令均从仓库根目录执行。
+本次交接提供代码、[语义点表与静态校验结果](rooms.md)和复现步骤。静态预检只覆盖仿真与规划链路。历史分楼层探索短测见[验收记录](duplex_acceptance.md)。下列命令均从仓库根目录执行。
 
 ## 团队接口
 
@@ -28,7 +28,7 @@ docker compose run --rm -T nav exec python3 /project/scripts/verify_rooms.py > o
 
 ## 2. 双层场景的闭环与证据采集
 
-以下命令会在仿真中发出飞行目标。每轮重建 nav 容器，避免沿用上次飞行结束时的位置。默认从首层大厅启动。也可在启动容器时使用 `INIT_X=-7.44 INIT_Y=1.29 INIT_Z=5.094` 从二楼连廊起飞。每轮探索在起飞楼层内选点，楼梯通行使用独立的三维导航测试，自动换层选点仍待开发。留足磁盘空间，使用 `--clouds` 会额外录制高带宽雷达数据。
+以下命令会在仿真中发出飞行目标。每轮重建 nav 容器，避免沿用上次飞行结束时的位置。默认模式只在起飞楼层内自主选择前沿。从首层大厅启动，也可用 `INIT_X=-7.44 INIT_Y=1.29 INIT_Z=5.094` 从二楼连廊起飞。使用 `--clouds` 会额外录制高带宽雷达数据。
 
 ```bash
 SCENE=duplex MARSIM_INF_POINTS=1 docker compose up -d --force-recreate nav
@@ -38,7 +38,22 @@ bash scripts/collect_duplex.sh
 docker compose down
 ```
 
-`MARSIM_INF_POINTS` 默认关闭，保持基线配置。设为 1 时 MARSIM 输出位于两倍量程的无回波标记。建图器将约 32 m 的标记截至 15.9 m，仅写入空闲，不产生虚假墙面。两种配置应分开记录。标准的 `docker compose up` 和 `smoke` 均不会主动启动探索。
+**双层引导采集**需显式指定 `--guided`，从默认首层大厅出发。直接运行 roslaunch 时使用 `guided:=true`。可先按[无头 NVIDIA 环境](docker.md#linux-无头-gpu-渲染)设置好 Compose 环境变量。在同一终端执行下面两轮独立实验。
+
+```bash
+export MARSIM_INF_POINTS=1 MARSIM_MATCH_VOXEL=1
+docker compose up -d --force-recreate nav
+bash scripts/collect_duplex.sh --guided --timeout 180
+docker compose up -d --force-recreate nav
+bash scripts/collect_duplex.sh --guided --timeout 900
+docker compose down
+```
+
+两种模式均从零初始化三态栅格，只用实时里程计和雷达更新地图。引导模式包含[场景先验](../src/zhiyi_mapping/src/zhiyi_mapping/guide.py)，预设区域顺序、门内外对准点、通道和东梯三维过渡点。在区域内，算法从已观测空闲区筛选视点，根据附近未知体积、净空和移动距离评分，排除距已选视点 3.5 m 以内的点。未知比例低于 4.5%、无合适视点或耗尽该区视点预算时转向下一区。门口和楼梯的实际轨迹由 SUPER 规划。引导模式的结果应单列，不能作为无先验探索验收成绩。
+
+检查 `metrics.json` 的 `guided`、`stop_reason` 与 `collision_episodes`。引导序列执行完毕记为 `guide_complete`，引导点重试仍未到达会以 `anchor_blocked` 结束并保存地图。完成序列不保证达到覆盖率目标，覆盖率以离线评估为准。
+
+`MARSIM_INF_POINTS` 默认关闭，保持基线配置。设为 1 时 MARSIM 输出位于两倍量程的无回波标记。建图器将约 32 m 的标记截至 15.9 m，仅写入空闲，不产生虚假墙面。可在创建容器前设置 `export MARSIM_MATCH_VOXEL=1`，将 MARSIM 的 `downsample_res` 从 0.10 m 调至场景点云的 0.05 m。该参数控制渲染点的投影大小，建图网格仍为 0.10 m。不同配置应分开记录。标准的 `docker compose up` 和 `smoke` 均不会主动启动探索。
 
 [采集脚本](../scripts/collect_duplex.sh)连接现有容器，检查目标和命令发布者、真值订阅者，先录包再启动探索。保存成功后关闭本轮探索和录包，启动未接传感器的建图节点，调用重载服务，逐字节比较地图。随后独立执行离线评估。采集过程不修改内置 SUPER 源码。
 
@@ -49,6 +64,7 @@ docker compose down
 | `grid.npz`、`occupied.pcd`、`reload.json` | 三态主地图、二进制 XYZ 占据体素中心、重载比对结果 |
 | `flight.bag`、`events.jsonl` | 里程计、目标、位置指令及可选点云。事件包含起止、规划、子目标、停滞与保存状态 |
 | `metrics.json` | 总体和逐房覆盖、耗时、航程、最小净空、碰撞段数、停滞次数、最大里程计间隔、终止原因 |
+| `observations.json` | 实际融入地图的点云帧数与首尾时间戳、平均融入频率 |
 | `environment.txt`、`packages.tsv`、`source.sha256`、`sim.yaml`、`super.yaml`、`params.yaml`、`graph.json` | 版本、运行环境、场景散列、参数和 ROS 话题关系快照 |
 | `record.log`、`launch.log`、`reload.log` | 定位录包、探索和重载故障 |
 
@@ -77,11 +93,13 @@ docker compose exec nav bash /project/docker/nav.sh exec rosservice call /zhiyi_
 - save 和 load 均为 `std_srvs/Trigger`。保存同一份快照的 NPZ 和 PCD。重载校验格式版本、世界系、原点、分辨率、尺寸和三态值，重置实时观测时间。
 - [Snapshot.srv](../src/zhiyi_mapping/srv/Snapshot.srv) 无请求参数。响应包含观测时间、坐标系、分辨率、原点、XYZ 尺寸和 7000 万字节栅格。按需调用，避免高频轮询。
 - NPZ v2（`scene=duplex`） 的 `cells` 为 C 顺序 `uint8[z,y,x]`，0 未知、1 空闲、2 占据。原点 `(-50,-40,-2.5)` 为体素下界，XYZ 尺寸 `(1000,700,100)`，分辨率 0.10 m。世界坐标索引为 `floor((xyz-origin)/resolution)`。PCD 只含占据表面，可用 PCL 的 pcd_to_pointcloud 发布到 RViz。
-- [建图节点](../src/zhiyi_mapping/scripts/map_node.py)将雷达帧与时间差不超过 150 ms 的最近里程计配对。按静态场景处理，射线命中优先，历史占据不会被穿过的射线清除。低帧率下应核查渲染延时和误占据。
+- [建图节点](../src/zhiyi_mapping/scripts/map_node.py)将雷达帧与时间差不超过 150 ms 的最近里程计配对。每帧每格最多计一票，命中优先。无回波射线与距回波终点过近的穿透均不计清除票。命中 1 帧或 2 帧的格子分别需要至少 20 帧或 24 帧穿透才可改为空闲。命中累计达到 3 帧后保留占据。证据计数只存在于本轮内存，重载 v2 地图时将历史占据视为已确认。
 
 ## 4. 规划与评估口径
 
-[探索节点](../src/zhiyi_mapping/scripts/explore.py)只读里程计和建图快照。启动时根据里程计确定楼层，首层使用 1.35 m，二楼使用 5.094 m。在对应高度附近提取三维六邻域前沿，以 26 邻域聚类，分块选取当前可达视点。根据飞行高度上方的雷达回波识别有顶空间，减少穿过开口向楼外选点。检查已知空闲体素和障碍距离，悬停候选点比通行区域再内缩两格。若新观测恰好让当前格位于净空边界，可从此格离开。按邻域未知量的对数收益减去八连通 A* 路长排序，禁止斜穿障碍角点。每次最多向前取 35 个网格步，实际轨迹由 SUPER 生成。
+[探索节点](../src/zhiyi_mapping/scripts/explore.py)的默认模式只读里程计和建图快照。启动时根据里程计确定楼层，首层使用 1.35 m，二楼使用 5.094 m。在对应高度附近提取三维六邻域前沿，以 26 邻域聚类，分块选取当前可达视点。根据飞行高度上方的雷达回波识别有顶空间，减少穿过开口向楼外选点。检查已知空闲体素和障碍距离，悬停候选点比通行区域再内缩两格。若新观测恰好让当前格位于净空边界，可从此格离开。
+
+每个候选视点在三个高度分别向 72 个方向采样 6 m，已占据格后的未知体素不计收益。按可见未知量的对数收益减去八连通 A* 路长排序，禁止斜穿障碍角点。已停留观察的位置加入访问记录，后续新视点避开这些位置的 1.5 m 邻域。每段通常向前取 50 个网格步，余下不足 10 步时直接合并尾段，实际轨迹由 SUPER 生成。
 
 默认 8 秒无进展或单段 25 秒触发失败，目标与子目标冷却 35 秒。正常完成要求低速稳定至少 2 秒，连续三次新快照无有效可达前沿。停止发目标后由 SUPER 维持末端悬停。冷却等待不算完成。若当前位置持续 8 秒不满足净空要求，会记录停滞并保存地图。`timeout`、`no_clearance` 或 `outside_grid` 表示异常结束，保留可用快照，不计作探索成功。超时不会取消 SUPER 已接收的末段轨迹。
 

@@ -1,6 +1,7 @@
 """Offline only. No ROS master, subscriptions or goal publishers."""
 import argparse
 import json
+import sys
 from pathlib import Path
 
 import numpy as np

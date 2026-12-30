@@ -3,7 +3,9 @@
 set -eu
 cd "$(dirname "$0")/.."
 module=src.duplex_route.client
-if [[ ${1:-} == start ]]; then
+if [[ ${1:-} == view ]]; then
+    exec bash scripts/nav_view.sh
+elif [[ ${1:-} == start ]]; then
     shift
     module=src.duplex_route.server
 elif [[ ${1:-} == ui ]]; then

@@ -14,6 +14,14 @@ MARSIM_INF_POINTS=1 MARSIM_MATCH_VOXEL=1 docker compose up -d nav
 ./scripts/navigate.sh start --map guided
 ```
 
+### 可选三维跟拍
+
+在同一 Compose 项目中保留选房终端 `./scripts/navigate.sh ui`，另开终端执行 `./scripts/navigate.sh view`。在原菜单输入 `A202`，窗口根据服务返回的实时位姿绘制橙色航迹，显示目标、任务进度和到达误差。点击右上角切换斜俯、机尾和垂直俯视。窗口只查询 `get_status`，关闭后导航、选房和 RViz 继续运行。
+
+需要本地 X11 或 WSLg。Linux X11 请按[桌面启动说明](../../docs/docker.md#linux-x11-桌面与可选-nvidia)设置 `NAV_XAUTH`，查看器只读复用授权文件。中文字体可用 `NAV_VIEW_FONT` 指定宿主机字体绝对路径。窗口按摘要匹配本地 guided 或 manual 地图，未匹配时只显示航迹与状态。航迹从打开窗口起采样，切换任务时清空。
+
+### 命令行导航
+
 终端 B 依次执行。第一条任务自动选择跨层路径，第二条从上一次的实际终点出发。
 
 ```bash
@@ -46,7 +54,7 @@ MARSIM_INF_POINTS=1 MARSIM_MATCH_VOXEL=1 docker compose up -d nav
 
 2. 输入房号、中文房名或列表序号，例如选 `A202`（版画工作室）。界面会显示当前目标、导航进度和到达或失败结果。等待期间不能在同一界面换房；按 `Ctrl+C` 只退出界面，不会自动取消已受理的任务。
 
-Windows 下通过 WSL 运行时，确保 `scripts/navigate.sh` 使用 LF 换行。
+Windows 下通过 WSL 运行时，入口 `scripts/navigate.sh` 和查看器 `scripts/nav_view.sh` 均使用 LF 换行，仓库已固定这两个文件的检出格式。
 
 ## 调用约定
 

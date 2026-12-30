@@ -1,6 +1,6 @@
-# 郭晓冰 · 目标入口与离线到达判定
+# 郭晓冰 · 共用目标入口与到达判定
 
-从仓库根目录运行，使用 Python 3.8+ 标准库。模块只处理目标和位姿记录，不连接 ROS、不启动仿真、不发送飞行指令。所有命令输出 JSON，`offline` 固定为 `true`。
+从仓库根目录运行。默认采用 Python 3.8+ 标准库离线解析。只有显式指定 `--ros` 才会连接当前 Noetic 仿真并发布一次目标。命令行输出 JSON，`offline` 标明当前模式。
 
 ## 核对同一个目标
 
@@ -24,7 +24,42 @@ python -m unittest discover -s src/nav_targets/tests -v
 
 - `resolve_target(request, table=None)` 是共用入口。坐标输入不读点表。名称去首尾空白后按完整字符串匹配，只接受唯一命中。两个分支都由 `Pose` 检查四个有限数值，位置用米，yaw 用弧度。
 - 点表沿用[交接样例](examples/points.json)。必填版本、地图版本、坐标系、单位和 `points`，每个点有唯一字符串编号、名称和四个位姿字段。只查 `points`，忽略样例中的 `queries`。
-- 将来由同一规划与执行模块接收 `Target.pose`。入口不检查可达性，不转换坐标，也不修改高度。当前仓库单层配置会覆盖目标高度，联调时须核对最终生效的 Z。
+- ROS 模式将两种输入解析出的 `Target.pose` 交给同一个 SUPER 规划器。入口不转换坐标，单层只接受 Z = 1.35 米，双层保留输入高度。目标可达性由下游规划器处理。
+
+## 在新容器中复跑单层短航段
+
+先按[仓库环境说明](../../docs/docker.md)准备 SUPER、镜像和 Catkin 工作卷。使用 LF 换行的 Linux 工作树，确保两张地图校验通过。以下两条命令在仓库根目录**依次**执行，使用独立仿真进程，共用构建卷。执行时不要同时运行其他 nav 实例。
+
+```bash
+docker compose run --rm -T -e SCENE=indoor nav exec python3 -B /project/src/nav_targets/tests/sim_check.py coord
+docker compose run --rm -T -e SCENE=indoor nav exec python3 -B /project/src/nav_targets/tests/sim_check.py name
+```
+
+[联调脚本](tests/sim_check.py)为每例启动 MARSIM、Perfect Drone 和 SUPER，等待局部占据云，检查初始位置，然后运行下方目标入口。通过条件包括收到且只收到一次正确的目标、目标发布后出现规划器位置指令、里程计满足到达条件。脚本退出码 0 才表示整例通过。各例启动日志保留在卷内 `/ws/nav-check-coord.log` 和 `/ws/nav-check-name.log`。同名 `.bag` 记录目标、位置指令和里程计，复跑同一模式会覆盖该模式的上次记录。
+
+测试点依据 [scripts/INDOOR.md](../../scripts/INDOOR.md) 的门厅通道选取。两例均从 `(-16, 3.48, 1.35)` 出发，沿 +Y 方向前进 1.2 米。[indoor_check.json](examples/indoor_check.json) 是专用测试表，与孟佳霖的正式语义点表分开。半径 0.30 米、保持 1 秒、超时 30 秒、最大采样间隔 0.5 秒仅用于这次短段测试，正式验收参数待确认。
+
+## 在已启动的 nav 容器里发送单个目标
+
+使用 `docker compose exec nav bash` 进入已启动规划器的容器。在下列两种输入中任选一种。对照验收请用上面的独立复跑命令，避免第二例从终点起步。
+
+```bash
+cd /project
+python3 -m src.nav_targets --ros --coord -16 4.68 1.35 1.5707963 --radius 0.30 --hold 1 --timeout 30 --max-gap 0.5
+python3 -m src.nav_targets --ros --name 门厅短航段测试点 --table src/nav_targets/examples/indoor_check.json --radius 0.30 --hold 1 --timeout 30 --max-gap 0.5
+```
+
+- `--ros` 与 `--track` 互斥。通过 `SCENE` 和 `/ws/run/<场景>/source.sha256` 读取当前场景标识。名称模式要求点表 `map_version` 与该文件的 SHA-256 一致，且 `coordinate_frame` 为 `world`。离线示例 `points.json` 会被拒绝。正式建图版本与场景的对应关系待确认。
+- 入口检查 Perfect Drone、SUPER、目标订阅连接和新鲜里程计。检测到其他目标发布者时拒绝发送。经 `/goal` 发送 `geometry_msgs/PoseStamped`，将 yaw 转为绕 Z 轴的四元数。只读 `/lidar_slam/odom`（`nav_msgs/Odometry`），不发布 `/planning/pos_cmd`。
+- `published=true` 表示已执行发布调用。按下发后的里程计时间戳累计保持时长，跳过旧帧和乱序帧。超时用单调时钟，即使断流也会退出。误差始终相对原始目标计算，未考核朝向。到达反馈表示位置满足条件，无法证明规划器接收或完成了特定任务。超时只结束监测，不发送急停或取消。
+
+## 仅检查 ROS 消息传输
+
+[回环脚本](tests/ros_transport.py)使用真实 ROS Master、消息和测试节点。只在断网的临时容器内运行，覆盖两条输入与一次超时，不计入飞行验收。
+
+```bash
+docker run --rm --network none -e NAV_TEST_ISOLATED=1 -v "$PWD/src:/project/src:ro" -w /project ros:noetic-ros-base-focal@sha256:72b8bc59035dc0a5b8e07aae28c16caa84192971d72d207c72ed734fb1d5e97d python3 -B src/nav_targets/tests/ros_transport.py
+```
 
 ## 用位姿记录核对反馈
 
@@ -55,8 +90,9 @@ python -m src.nav_targets --coord 2.4 -1.2 1.35 0.5 --track track.json --radius 
 | 状态 | 退出码 | 含义 |
 |---|---|---|
 | `resolved` | 0 | 仅完成解析，未下发 |
-| `arrived` | 0 | 离线记录满足指定条件 |
+| `arrived` | 0 | 里程计或离线记录满足指定位置和保持条件 |
 | `not_arrived` | 1 | `finished=false` 表示尚未到达，`true` 表示超时或明确失败 |
 | `invalid_input` | 2 | 格式、点表、元数据或参数有误，查看 `reason` |
+| `unavailable` | 3 | 仿真环境、话题连接或里程计未就绪，未发布 |
 
-`last_pose`、`last_pose_t` 和 `error_m` 指向最近一次有效观测，未收到有效位姿时为 `null`。在截止时刻恰好完成保持可判到达，明确失败优先。联调话题、消息类型、地图坐标约定和到达阈值仍待确认。
+`last_pose`、`last_pose_t` 和 `error_m` 指向最近一次有效观测，未收到有效位姿时为 `null`。在截止时刻恰好完成保持可判到达，明确失败优先。

@@ -1,0 +1,10 @@
+{
+  "version": "indoor-check-v1",
+  "usage": "单层场景短距离联调测试点，依据 scripts/INDOOR.md。仅适用于本仓库仿真，不代表正式语义点表。",
+  "map_version": "4fc7b226a5380812f92d59b713e340ce65fed1e8e0bf9f4f927f839242e91cbc",
+  "coordinate_frame": "world",
+  "units": {"x": "m", "y": "m", "z": "m", "yaw": "rad"},
+  "points": [
+    {"id": "TEST01", "name": "门厅短航段测试点", "x": -16.0, "y": 4.68, "z": 1.35, "yaw": 1.5707963}
+  ]
+}

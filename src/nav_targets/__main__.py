@@ -1,4 +1,4 @@
-"""Command line for offline target checks. No ROS imports or publishers."""
+"""Resolve targets offline by default. Only --ros connects to the simulator."""
 
 import argparse
 import json
@@ -63,20 +63,24 @@ def evaluate(target, track, settings):
 
 
 def main(argv=None):
-    parser = Arguments(prog="python -m src.nav_targets",
-                       description="离线解析导航目标，可选核对位姿记录。不会下发目标。")
+    parser = Arguments(prog="python -m src.nav_targets", allow_abbrev=False,
+                       description="默认离线。仅 --ros 会在项目仿真中下发目标。")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--coord", nargs=4, type=float, metavar=("X", "Y", "Z", "YAW"))
     group.add_argument("--name", help="点表中的地点全名")
     group.add_argument("--request", help="交接稿格式的单个 JSON 请求文件")
     parser.add_argument("--table", help="名称输入所需的 JSON 点表")
-    parser.add_argument("--track", help="带相对时间的 JSON 位姿记录")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--track", help="带相对时间的 JSON 位姿记录")
+    mode.add_argument("--ros", action="store_true", help="连接当前 Noetic 仿真并发送一次目标")
     parser.add_argument("--radius", type=float, help="位置误差上限，米")
     parser.add_argument("--hold", type=float, help="连续保持时长，秒")
     parser.add_argument("--timeout", type=float, help="任务超时，秒")
     parser.add_argument("--max-gap", type=float, help="允许的最大采样间隔，秒")
     args = parser.parse_args(argv)
-    output = {"offline": True}
+    output = {"offline": not args.ros}
+    if args.ros:
+        output["published"] = False
     try:
         if args.request is not None:
             request = read_json(args.request)
@@ -90,7 +94,13 @@ def main(argv=None):
         target = resolve_target(request, table)
         output.update(request=request, target=asdict(target))
         settings = {k: getattr(args, k) for k in ("radius", "hold", "timeout", "max_gap")}
-        if args.track is not None:
+        if args.ros:
+            from .ros1 import run_goal
+            if None in settings.values():
+                raise ValueError("仿真必须指定 --radius --hold --timeout --max-gap")
+            output.update(settings=settings)
+            run_goal(target, settings, output)
+        elif args.track is not None:
             if None in settings.values():
                 raise ValueError("核对位姿必须指定 --radius --hold --timeout --max-gap")
             track = read_json(args.track)
@@ -98,13 +108,16 @@ def main(argv=None):
             output.update(settings=settings, map_version=track["map_version"],
                           coordinate_frame=track["coordinate_frame"])
         elif any(v is not None for v in settings.values()):
-            raise ValueError("提供判定参数时必须指定 --track")
+            raise ValueError("提供判定参数时必须指定 --track 或 --ros")
         else:
             output.update(status="resolved", reason="仅完成解析，未下发、未判定到达")
     except ValueError as exc:
         output.update(status="invalid_input", reason=str(exc))
+    except RuntimeError as exc:
+        output.update(status="unavailable", reason=str(exc))
     print(json.dumps(output, ensure_ascii=False, allow_nan=False, indent=2))
-    return {"resolved": 0, "arrived": 0, "not_arrived": 1, "invalid_input": 2}[output["status"]]
+    return {"resolved": 0, "arrived": 0, "not_arrived": 1,
+            "invalid_input": 2, "unavailable": 3}[output["status"]]
 
 
 if __name__ == "__main__":

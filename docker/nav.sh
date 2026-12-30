@@ -5,7 +5,8 @@ cd /ws
 source /opt/ros/noetic/setup.bash
 action=${1:-shell}
 shift || true
-case "${SCENE:-}" in indoor|duplex) ;; *) echo 'SCENE must be indoor or duplex' >&2; exit 2;; esac
+export SCENE="${SCENE:-duplex}"
+[[ "$SCENE" == duplex ]] || { echo 'Only SCENE=duplex is supported.' >&2; exit 2; }
 export NAV_MAP="/project/scenes/zhiyi_${SCENE}.pcd"
 export NAV_RUN="/ws/run/$SCENE"
 export ROS_HOME=/ws/ros
@@ -16,7 +17,7 @@ if [[ $action == build ]]; then
   # The upstream selector rewrites package files. Only run on this managed copy.
   for part in mars_uav_sim rog_map super_planner mission_planner scripts; do
     rsync -a --no-owner --no-group --delete --exclude '*.pcd' --exclude .git \
-      --exclude build/ --exclude install/ --exclude log/ "/upstream/$part/" "src/SUPER/$part/"
+      --exclude build/ --exclude install/ --exclude log/ "/project/third_party/SUPER/$part/" "src/SUPER/$part/"
   done
   ln -sfn /project/src src/indoor_nav
   bash -e src/SUPER/scripts/select_ros_version.sh ROS1

@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 src=${CAMPUS_SRC:-"$HOME/Desktop/深大建模/源代码"}
-glm=${GLM_INCLUDE:-"$(cd ../.. && pwd)/Intelligent_Unmanned_System/SUPER/mars_uav_sim/marsim_render/include"}
+glm=${GLM_INCLUDE:-"$PWD/../third_party/SUPER/mars_uav_sim/marsim_render/include"}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 

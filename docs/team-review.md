@@ -18,7 +18,11 @@
 - 避障模块交付 115–160 秒段，说明仿真速度、最小净距、侧移及到达。独立录屏仅含模块名称。
 - 合片负责人按[主线分镜](handover.md)核对各段时间、转场和字幕，保留每项实验的来源编号。四方签收和最终视频审核仍需各自确认。
 
-## 最新集成兼容性核对
+## 当前集成状态
+
+多人分支 `44f89af` 已合入 `integration/duplex`，接入代码见 `2bc7b9b`。已重新编译并用实际选房菜单和三维窗口联测。三人让行后先到 P101，再经西梯到 A202。[联测验收](acceptance-duplex.md#多人避障与跨层导航联测)中列出返程问题、修正后结果和适用范围。早先的兼容性测试及交付清单保留在下方。
+
+## 早期集成兼容性核对
 
 本地使用 `git merge-tree --write-tree 93c2f62 bb7c492` 预检，未发现文本冲突。临时挂载合并树中的 src、scripts 和 docker/zhiyi.launch，使用原有 Docker 工作卷、已编译服务和 manual 地图。未更改远端集成分支。两侧源码见[多人开发版](https://github.com/Mplus0/SUPER-Indoor-Nav/tree/93c2f62)与[集成版](https://github.com/Mplus0/SUPER-Indoor-Nav/tree/bb7c492)。
 

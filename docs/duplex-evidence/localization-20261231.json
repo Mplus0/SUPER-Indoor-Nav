@@ -1,0 +1,436 @@
+{
+  "date": "2026-12-31",
+  "implementation_commit": "5577d78d3e354f21a5e0177bf5a981672c75fa62",
+  "working_tree_base_during_tests": "65511a66ff522143cc8f120c2650b1119efee2f4",
+  "super": "15a35511e2d472a4259fa77c0f2c718a4ec00d2f",
+  "fast_lio": "7cc4175de6f8ba2edf34bab02a42195b141027e9",
+  "host": "Ubuntu 24.04.4 LTS / Linux 7.0.0-44-generic x86_64 / NVIDIA RTX 5090",
+  "docker": "29.3.1 / Compose 5.1.1 / Xvfb + VirtualGL EGL",
+  "image": "sha256:8fc33a108ce99f805013170d2158aa0e43f113e8adc390f7f8ccdf4f6d140754",
+  "config": {
+    "MAX_VEL": 1.0,
+    "NAV_GPU": 2,
+    "MARSIM_MATCH_VOXEL": 1,
+    "lidar_hz": 10,
+    "gps_hz": 5,
+    "sensing_horizon_m": 32,
+    "polar_resolution_deg": 1,
+    "static_clearance_radius_m": 0.2,
+    "pedestrians": 0
+  },
+  "runs": {
+    "entrance": {
+      "LIO_INIT": "known",
+      "spawn_xyz_yaw": [
+        -16,
+        -32.6,
+        1.63,
+        1.5707963
+      ],
+      "metrics": {
+        "bag_sha256": "3f6cc271d8e0c560d2c72ba4121799264e6bfe5f33ad18be0f9f06b459c2c9ff",
+        "map": "manual",
+        "grid_sha256": "dc75370a653228b967173a49a1b2b32aedebf76379d9e91a4cae436385115ef1",
+        "frames": 1558,
+        "duration_s": 155.7,
+        "max_gap_s": 0.1,
+        "fixes": 779,
+        "transitions": [
+          {
+            "elapsed_s": 0.0,
+            "state": "FUSED",
+            "reason": "accepted"
+          },
+          {
+            "elapsed_s": 44.735,
+            "state": "LIO_ONLY",
+            "reason": "poor_quality"
+          },
+          {
+            "elapsed_s": 108.915,
+            "state": "RECOVERING",
+            "reason": "confirming"
+          },
+          {
+            "elapsed_s": 109.34,
+            "state": "FUSED",
+            "reason": "accepted"
+          }
+        ],
+        "baseline_rmse_m": 0.625292347732523,
+        "rmse_m": 0.05960158667046469,
+        "max_error_m": 0.11335079636767958,
+        "final_error_m": 0.03634743349724713,
+        "max_yaw_error_deg": 0.7508933250727116,
+        "max_step_m": 0.11260643058534964,
+        "scene_sha256": "280bb3be1b333af92f28baed86af98616e17912a24d9be9962ed491dce294e2e",
+        "distance_m": 72.770793260311,
+        "min_clearance_m": 0.7708594646742313,
+        "collision_episodes": 0,
+        "map_updates": 312,
+        "relocations": 0
+      },
+      "tasks": [
+        {
+          "task_id": 1,
+          "state": "arrived",
+          "target": {
+            "x": -16.0,
+            "y": 3.48,
+            "z": 1.35,
+            "yaw": 1.570796327
+          },
+          "error_m": 0.06666620561293167,
+          "crossings": [],
+          "replans": 0,
+          "avoidance": "off"
+        },
+        {
+          "task_id": 2,
+          "state": "arrived",
+          "target": {
+            "x": -16.0,
+            "y": -32.6,
+            "z": 1.63,
+            "yaw": -1.5707963
+          },
+          "error_m": 0.11674587566857761,
+          "crossings": [],
+          "replans": 0,
+          "avoidance": "off"
+        }
+      ],
+      "super_optimization_warning_lines": 21
+    },
+    "west": {
+      "LIO_INIT": "global",
+      "spawn_xyz_yaw": [
+        -16,
+        3.48,
+        1.35,
+        1.5707963
+      ],
+      "metrics": {
+        "bag_sha256": "94563ad14cdd9c4311d08a1415011fae3fa5b4ba249e64636af8a1216095f403",
+        "map": "manual",
+        "grid_sha256": "dc75370a653228b967173a49a1b2b32aedebf76379d9e91a4cae436385115ef1",
+        "frames": 1132,
+        "duration_s": 113.1,
+        "max_gap_s": 0.1,
+        "fixes": 566,
+        "transitions": [
+          {
+            "elapsed_s": 0.0,
+            "state": "LIO_ONLY",
+            "reason": "no_fix"
+          }
+        ],
+        "baseline_rmse_m": 0.08735054556844674,
+        "rmse_m": 0.055602417537630934,
+        "max_error_m": 0.09426886373234511,
+        "final_error_m": 0.04246441227981826,
+        "max_yaw_error_deg": 0.7024989529684414,
+        "max_step_m": 0.13884263091427837,
+        "scene_sha256": "280bb3be1b333af92f28baed86af98616e17912a24d9be9962ed491dce294e2e",
+        "distance_m": 62.6034623166265,
+        "min_clearance_m": 0.41999880387540783,
+        "collision_episodes": 0,
+        "map_updates": 226,
+        "relocations": 1
+      },
+      "tasks": [
+        {
+          "task_id": 1,
+          "state": "arrived",
+          "target": {
+            "x": -7.44,
+            "y": 4.74,
+            "z": 5.094,
+            "yaw": 1.570796327
+          },
+          "error_m": 0.07174352874914174,
+          "crossings": [
+            "west_up"
+          ],
+          "replans": 0,
+          "avoidance": "off"
+        },
+        {
+          "task_id": 2,
+          "state": "arrived",
+          "target": {
+            "x": -16.0,
+            "y": 3.48,
+            "z": 1.35,
+            "yaw": 1.570796327
+          },
+          "error_m": 0.06515292682221704,
+          "crossings": [
+            "west_down"
+          ],
+          "replans": 0,
+          "avoidance": "off"
+        }
+      ],
+      "super_optimization_warning_lines": 29
+    },
+    "east": {
+      "LIO_INIT": "known",
+      "spawn_xyz_yaw": [
+        16.16,
+        -5.7,
+        1.35,
+        -1.570796
+      ],
+      "metrics": {
+        "bag_sha256": "babc305793a545e3c6a12867fb5387415f923348833f928f72ed4585a64a53a1",
+        "map": "manual",
+        "grid_sha256": "dc75370a653228b967173a49a1b2b32aedebf76379d9e91a4cae436385115ef1",
+        "frames": 1702,
+        "duration_s": 170.1,
+        "max_gap_s": 0.1,
+        "fixes": 852,
+        "transitions": [
+          {
+            "elapsed_s": 0.0,
+            "state": "LIO_ONLY",
+            "reason": "no_fix"
+          }
+        ],
+        "baseline_rmse_m": 0.12648448080745622,
+        "rmse_m": 0.061678258505280324,
+        "max_error_m": 0.08473300533743108,
+        "final_error_m": 0.03966191212178224,
+        "max_yaw_error_deg": 0.8378090722331059,
+        "max_step_m": 0.14721362991280554,
+        "scene_sha256": "280bb3be1b333af92f28baed86af98616e17912a24d9be9962ed491dce294e2e",
+        "distance_m": 103.06558800516017,
+        "min_clearance_m": 0.2699369309709125,
+        "collision_episodes": 0,
+        "map_updates": 341,
+        "relocations": 0
+      },
+      "tasks": [
+        {
+          "task_id": 1,
+          "state": "arrived",
+          "target": {
+            "x": 27.8,
+            "y": 6.43,
+            "z": 5.094,
+            "yaw": 1.570796327
+          },
+          "error_m": 0.11435046065583031,
+          "crossings": [
+            "east_up"
+          ],
+          "replans": 0,
+          "avoidance": "standby"
+        },
+        {
+          "task_id": 2,
+          "state": "arrived",
+          "target": {
+            "x": 16.16,
+            "y": -5.7,
+            "z": 1.35,
+            "yaw": -1.570796327
+          },
+          "error_m": 0.04423086273243849,
+          "crossings": [
+            "east_down"
+          ],
+          "replans": 0,
+          "avoidance": "standby"
+        }
+      ],
+      "super_optimization_warning_lines": 26
+    },
+    "loop": {
+      "LIO_INIT": "global",
+      "spawn_xyz_yaw": [
+        -16,
+        -32.6,
+        1.63,
+        1.5707963
+      ],
+      "metrics": {
+        "bag_sha256": "f613de07bad87dc68fc733f8e05f5cb1d54145ea98c20d66b936a1171e75c452",
+        "map": "manual",
+        "grid_sha256": "dc75370a653228b967173a49a1b2b32aedebf76379d9e91a4cae436385115ef1",
+        "frames": 2645,
+        "duration_s": 264.4,
+        "max_gap_s": 0.1,
+        "fixes": 1323,
+        "transitions": [
+          {
+            "elapsed_s": 0.0,
+            "state": "FUSED",
+            "reason": "accepted"
+          },
+          {
+            "elapsed_s": 45.455,
+            "state": "LIO_ONLY",
+            "reason": "poor_quality"
+          },
+          {
+            "elapsed_s": 218.04,
+            "state": "RECOVERING",
+            "reason": "confirming"
+          },
+          {
+            "elapsed_s": 218.455,
+            "state": "FUSED",
+            "reason": "accepted"
+          }
+        ],
+        "baseline_rmse_m": 0.7611984860740465,
+        "rmse_m": 0.05873645430968468,
+        "max_error_m": 0.13071186095298767,
+        "final_error_m": 0.059995224096936244,
+        "max_yaw_error_deg": 0.7667535735525819,
+        "max_step_m": 0.14386737608796327,
+        "scene_sha256": "280bb3be1b333af92f28baed86af98616e17912a24d9be9962ed491dce294e2e",
+        "distance_m": 135.47946641247526,
+        "min_clearance_m": 0.42000072897970436,
+        "collision_episodes": 0,
+        "map_updates": 530,
+        "relocations": 1
+      },
+      "tasks": [
+        {
+          "task_id": 1,
+          "state": "arrived",
+          "target": {
+            "x": -16.0,
+            "y": 3.48,
+            "z": 1.35,
+            "yaw": 1.570796327
+          },
+          "error_m": 0.09013769998865054,
+          "crossings": [],
+          "replans": 0,
+          "avoidance": "off"
+        },
+        {
+          "task_id": 2,
+          "state": "arrived",
+          "target": {
+            "x": -7.44,
+            "y": 4.74,
+            "z": 5.094,
+            "yaw": 1.570796327
+          },
+          "error_m": 0.07893594707376546,
+          "crossings": [
+            "west_up"
+          ],
+          "replans": 0,
+          "avoidance": "off"
+        },
+        {
+          "task_id": 3,
+          "state": "arrived",
+          "target": {
+            "x": -16.0,
+            "y": 3.48,
+            "z": 1.35,
+            "yaw": 1.570796327
+          },
+          "error_m": 0.054688409197529014,
+          "crossings": [
+            "west_down"
+          ],
+          "replans": 0,
+          "avoidance": "off"
+        },
+        {
+          "task_id": 4,
+          "state": "arrived",
+          "target": {
+            "x": -16.0,
+            "y": -32.6,
+            "z": 1.63,
+            "yaw": -1.5707963
+          },
+          "error_m": 0.09448376783772822,
+          "crossings": [],
+          "replans": 0,
+          "avoidance": "off"
+        }
+      ],
+      "super_optimization_warning_lines": 46
+    },
+    "west_after_relocalize": {
+      "LIO_INIT": "global",
+      "spawn_xyz_yaw": [
+        -16,
+        3.48,
+        1.35,
+        1.5707963
+      ],
+      "metrics": {
+        "bag_sha256": "eb7d8d553947a12210d9cdae0a0d438e236340dd9a4dc65fe0d3a87a9f1d8c3d",
+        "map": "manual",
+        "grid_sha256": "dc75370a653228b967173a49a1b2b32aedebf76379d9e91a4cae436385115ef1",
+        "frames": 1103,
+        "duration_s": 110.2,
+        "max_gap_s": 0.1,
+        "fixes": 552,
+        "transitions": [
+          {
+            "elapsed_s": 0.0,
+            "state": "LIO_ONLY",
+            "reason": "no_fix"
+          }
+        ],
+        "baseline_rmse_m": 0.09351210797483044,
+        "rmse_m": 0.04877053887423749,
+        "max_error_m": 0.0869357794104071,
+        "final_error_m": 0.05212049681075339,
+        "max_yaw_error_deg": 0.7676566129221322,
+        "max_step_m": 0.14076605265141193,
+        "scene_sha256": "280bb3be1b333af92f28baed86af98616e17912a24d9be9962ed491dce294e2e",
+        "distance_m": 62.47859329665139,
+        "min_clearance_m": 0.42000119481556547,
+        "collision_episodes": 0,
+        "map_updates": 221,
+        "relocations": 2
+      },
+      "tasks": [
+        {
+          "task_id": 1,
+          "state": "arrived",
+          "target": {
+            "x": -7.44,
+            "y": 4.74,
+            "z": 5.094,
+            "yaw": 1.570796327
+          },
+          "error_m": 0.07033301779518861,
+          "crossings": [
+            "west_up"
+          ],
+          "replans": 0,
+          "avoidance": "off"
+        },
+        {
+          "task_id": 2,
+          "state": "arrived",
+          "target": {
+            "x": -16.0,
+            "y": 3.48,
+            "z": 1.35,
+            "yaw": 1.570796327
+          },
+          "error_m": 0.048922562524635727,
+          "crossings": [
+            "west_down"
+          ],
+          "replans": 0,
+          "avoidance": "off"
+        }
+      ]
+    }
+  }
+}

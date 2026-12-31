@@ -66,6 +66,8 @@ GPS 标准差超过 0.6 m、水平残差超过 2 m、失锁或断流时，普通
 
 ## 回归与录包
 
+[联测记录](acceptance-duplex.md#gpsfast-lio2-与重定位联测)包含前广场进出、东西梯往返和强制重定位复测，原始指标见[录包摘要](duplex-evidence/localization-20261231.json)。
+
 从仓库根目录独立执行以下测试。扫描样本 `src/gps_handoff/test/scans.npz` 来自 MARSIM 与 FAST-LIO2 在大厅、A202、P101、前广场静止时的同戳点云减去局部传感器位置，使用 0.20 m 分箱稀疏化。样本只供回归，不会载入运行节点。
 
 ```bash

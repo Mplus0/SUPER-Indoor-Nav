@@ -118,8 +118,10 @@ def audit(folder, tree, scene, profile):
         if config["case"] in ("joint", "exterior"):
             reference = np.column_stack([np.interp(t[mask], ts, c) for c in q.T])
             for stamp, pos, measured, error, raw in zip(
-                t[mask], reference, estimate[mask, :3], err[mask], raw_error[mask]
+                t[mask], reference, estimate[mask, 1:4], err[mask], raw_error[mask]
             ):
+                if abs(np.linalg.norm(pos - measured) - error) > 1e-4:
+                    raise ValueError("Profile XYZ does not reproduce the position error")
                 fields = [stamp - tasks[0]["start"], *pos, *measured, error, raw]
                 profile.writerow([folder.name, task["goal"], *[round(v, 5) for v in fields]])
         distance = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]

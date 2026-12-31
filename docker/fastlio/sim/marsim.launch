@@ -1,6 +1,7 @@
 <launch>
   <param name="/use_sim_time" value="true"/>
-  <node pkg="duplex_lio" type="lio_sensors" name="lio_sensors" required="true" output="log">
+  <node pkg="duplex_lio" type="lio_sensors" name="lio_sensors" required="true" output="log"
+        launch-prefix="$(optenv NAV_RENDER_PREFIX)">
     <param name="config_path" value="$(env NAV_RUN)/sim.yaml"/>
   </node>
   <group>

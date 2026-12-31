@@ -1,9 +1,11 @@
 <launch>
+  <arg name="fused" default="false"/>
   <arg name="mapping" default="false"/>
   <arg name="explore" default="false"/>
   <arg name="output" default="/ws/lio/map"/>
   <include file="$(find duplex_lio)/marsim.launch"/>
-  <node pkg="duplex_lio" type="world.py" name="lio_world" required="true" output="screen"/>
+  <node unless="$(arg fused)" pkg="duplex_lio" type="world.py" name="lio_world" required="true" output="screen"/>
+  <include if="$(arg fused)" file="$(find gps_handoff)/launch/localization.launch"/>
   <node pkg="super_planner" type="fsm_node" name="fsm_node" required="true" output="log">
     <param name="config_path" value="$(env NAV_RUN)/super.yaml"/>
   </node>

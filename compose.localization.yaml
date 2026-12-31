@@ -1,0 +1,8 @@
+# Optional localization overlay. Build /ws/lio once before starting this service.
+services:
+  nav:
+    command: ["exec", "bash", "/project/docker/fastlio/run.sh", "fused"]
+    environment:
+      LIO_MAP: ${LIO_MAP:-manual}
+      LIO_INIT: ${LIO_INIT:-known}
+      MARSIM_MATCH_VOXEL: "1"

@@ -122,3 +122,15 @@ class RosAdapterTests(unittest.TestCase):
         pubs["/goal"].append("/another")
         with self.assertRaises(RuntimeError):
             check_graph((pubs, subs, []), "/mine")
+
+    def test_lio_requires_same_pose_and_cloud_source(self):
+        subs = {"/goal": ["/fsm_node"], "/planning/pos_cmd": ["/lio_sensors"]}
+        for source in ("/lio_world", "/gps_handoff/localizer"):
+            pubs = {"/lidar_slam/odom": [source], "/cloud_registered": [source],
+                    "/planning/pos_cmd": ["/fsm_node"]}
+            self.assertEqual(check_graph((pubs, subs, []), "/mine"), 1)
+            for topic, nodes in (("/cloud_registered", ["/perfect_drone"]),
+                                 ("/lidar_slam/odom", [source, "/perfect_drone"]),
+                                 ("/planning/pos_cmd", ["/fsm_node", "/manual"])):
+                with self.assertRaises(RuntimeError):
+                    check_graph(({**pubs, topic: nodes}, subs, []), "/mine")

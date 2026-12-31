@@ -3,7 +3,15 @@
 set -eu
 cd "$(dirname "$0")/.."
 module=src.duplex_route.client
-if [[ ${1:-} == trial ]]; then
+if [[ ${1:-} == localization || ${1:-} == relocalize ]]; then
+    exec docker compose exec -T nav bash -ec '
+        source /ws/devel/setup.bash
+        if [[ $1 == localization ]]; then
+            exec timeout 10 rostopic echo -n 1 /gps_handoff/status
+        fi
+        exec rosservice call /gps_handoff/relocalize
+    ' _ "$1"
+elif [[ ${1:-} == trial ]]; then
     shift
     exec python3 -B src/dynamic_obstacle_demo/run_live.py "$@"
 elif [[ ${1:-} == view ]]; then

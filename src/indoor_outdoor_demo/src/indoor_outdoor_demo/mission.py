@@ -12,10 +12,15 @@ def check_graph(pubs, subs, allowed, required=None):
     sources = set(pubs.get('/goal', []))
     if sources - set(allowed) or (required and required not in sources):
         raise RuntimeError('Unexpected /goal publishers: ' + str(sorted(sources)))
+    drones = set(subs.get('/planning/pos_cmd', [])) & {'/perfect_drone', '/lio_sensors'}
+    if drones == {'/lio_sensors'}:
+        odom = set(pubs.get('/lidar_slam/odom', []))
+        if odom not in ({'/lio_world'}, {'/gps_handoff/localizer'}) or set(pubs.get('/cloud_registered', [])) != odom:
+            raise RuntimeError('Inconsistent LIO source')
     if (set(pubs.get('/planning/pos_cmd', [])) != {'/fsm_node'}
             or '/fsm_node' not in subs.get('/goal', [])
-            or '/perfect_drone' not in subs.get('/planning/pos_cmd', [])):
-        raise RuntimeError('SUPER / Perfect Drone graph mismatch')
+            or len(drones) != 1):
+        raise RuntimeError('SUPER / simulator graph mismatch')
     if subs.get('/debug/ground_truth'):
         raise RuntimeError('Ground truth must have no subscribers')
     return sources

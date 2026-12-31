@@ -1,5 +1,7 @@
 # 双层室内 FAST-LIO2 仿真定位
 
+[融合模式与定位复现](../../docs/localization.md)使用 `compose.localization.yaml`，启用 GPS 辅助、地图重定位和连续漂移修正。下面的独立 FAST-LIO2 模式保留为对照，短程自检中不启动 GPS。
+
 使用 ROS 1 Noetic 的独立 Catkin 工作区 `/ws/lio`。从仓库根目录在 Linux 或 WSL 运行。准备好项目的 `zhiyi-noetic:dev` 镜像和完整双层 PCD 后执行以下命令。使用独立 Compose 项目，避免两个仿真进程共用工作卷。
 
 ```bash
@@ -36,7 +38,7 @@ docker exec duplex-lio bash -c 'source /ws/lio/devel/setup.bash && rosservice ca
 docker exec duplex-lio cat /ws/lio/map/observations.json
 ```
 
-起飞前必须静止、水平，已知出生位置和偏航。用生成的 sim.yaml 中的初始位姿固定 world 到 camera_init 的变换，旋转并平移 FAST-LIO 输出的里程计和注册点云。保留原时间戳，速度使用相邻估计位置差分，供 SUPER 和探索按世界系使用。未做全局重定位、回环或漂移校正。仅使用这组独立启动命令，避免和默认 Perfect Drone 同时发布同名话题。原终端选房的图检查要求 Perfect Drone，不在本模式验证范围。
+起飞前必须静止、水平，已知出生位置和偏航。用生成的 sim.yaml 中的初始位姿固定 world 到 camera_init 的变换，旋转并平移 FAST-LIO 输出的里程计和注册点云。保留原时间戳，速度使用相邻估计位置差分，供 SUPER 和探索按世界系使用。未做全局重定位、回环或漂移校正。仅使用这组独立启动命令，避免和默认 Perfect Drone 同时发布同名话题。常驻服务现可识别配套的 /lio_sensors 和 /lio_world，也可识别融合模式中的 /gps_handoff/localizer。
 
 ## 本地复核
 

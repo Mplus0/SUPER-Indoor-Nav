@@ -111,6 +111,15 @@ class TestEntry(unittest.TestCase):
             with self.assertRaises(ValueError):
                 Mission(dict(CFG, **{key:bad}))
 
+    def test_fused_entry(self):
+        subs = {**SUB, '/planning/pos_cmd': ['/lio_sensors']}
+        pubs = {**PUB, '/lidar_slam/odom': ['/gps_handoff/localizer'],
+                '/cloud_registered': ['/gps_handoff/localizer']}
+        self.assertEqual(check_graph(pubs, subs, []), set())
+        pubs['/lidar_slam/odom'].append('/perfect_drone')
+        with self.assertRaises(RuntimeError):
+            check_graph(pubs, subs, [])
+
     def test_graph_conflicts(self):
         check_graph(PUB, SUB, [])
         for pubs, subs in [({**PUB, '/goal':['/other']}, SUB),

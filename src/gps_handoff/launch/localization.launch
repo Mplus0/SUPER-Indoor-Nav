@@ -1,0 +1,16 @@
+<launch>
+  <arg name="map" default="$(optenv LIO_MAP manual)"/>
+  <arg name="init" default="$(optenv LIO_INIT known)"/>
+  <arg name="simulate" default="true"/>
+  <group ns="gps_handoff">
+    <rosparam command="load" file="$(find gps_handoff)/config/duplex.yaml"/>
+    <node if="$(arg simulate)" pkg="gps_handoff" type="sim_fix.py" name="sim_fix" required="true">
+      <remap from="reference" to="/evaluation/truth"/>
+      <remap from="fix" to="/gps/fix"/>
+    </node>
+    <node pkg="gps_handoff" type="localize.py" name="localizer" required="true" output="screen">
+      <param name="map" value="$(arg map)"/>
+      <param name="init" value="$(arg init)"/>
+    </node>
+  </group>
+</launch>

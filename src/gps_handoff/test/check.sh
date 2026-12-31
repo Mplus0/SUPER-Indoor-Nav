@@ -9,6 +9,7 @@ mkdir src
 ln -s /project/src/gps_handoff src/gps_handoff
 catkin_make -DCATKIN_ENABLE_TESTING=OFF -j2
 source devel/setup.bash
+export PYTHONPATH="/project/src/zhiyi_mapping/src:$PYTHONPATH"
 python3 -m unittest discover -s /project/src/gps_handoff/test
 python3 /project/src/gps_handoff/test/plaza.py
 roslaunch gps_handoff handoff.launch simulate:=true > "$ROS_HOME/launch.log" 2>&1 &

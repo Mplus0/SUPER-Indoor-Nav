@@ -7,3 +7,4 @@ scripts/nav_view.sh text eol=lf
 scripts/fastlio_sources.sh text eol=lf
 docker/fastlio/build.sh text eol=lf
 docker/fastlio/run.sh text eol=lf
+scripts/check_localization.sh text eol=lf

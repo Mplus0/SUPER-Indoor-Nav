@@ -13,6 +13,7 @@
   <depend>marsim_render</depend>
   <depend>pcl_ros</depend>
   <exec_depend>fast_lio</exec_depend>
+  <exec_depend>gps_handoff</exec_depend>
   <exec_depend>rospy</exec_depend>
   <exec_depend>tf</exec_depend>
   <exec_depend>tf2_ros</exec_depend>

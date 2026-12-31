@@ -1,4 +1,4 @@
-"""One-shot goal publisher for the isolated Perfect Drone / SUPER graph."""
+"""One-shot goal publisher for a single supported simulator / SUPER graph."""
 
 import math
 import os
@@ -50,11 +50,16 @@ def read_odom(message):
 
 def check_graph(state, own_name):
     publishers, subscribers, _ = map(dict, state)
-    if (set(publishers.get(ODOM, [])) != {"/perfect_drone"}
-            or "/fsm_node" not in subscribers.get(GOAL, [])
-            or "/fsm_node" not in publishers.get("/planning/pos_cmd", [])
-            or "/perfect_drone" not in subscribers.get("/planning/pos_cmd", [])):
-        raise RuntimeError("未找到完整的 Perfect Drone 与 SUPER 仿真链路")
+    sources = set(publishers.get(ODOM, []))
+    drones = set(subscribers.get("/planning/pos_cmd", [])) & {"/perfect_drone", "/lio_sensors"}
+    if drones == {"/perfect_drone"}:
+        valid = sources == drones
+    else:
+        valid = (drones == {"/lio_sensors"} and sources in ({"/lio_world"}, {"/gps_handoff/localizer"})
+                 and set(publishers.get("/cloud_registered", [])) == sources)
+    if (not valid or "/fsm_node" not in subscribers.get(GOAL, [])
+            or set(publishers.get("/planning/pos_cmd", [])) != {"/fsm_node"}):
+        raise RuntimeError("定位源、仿真器与 SUPER 链路不匹配或存在重复发布者")
     if set(publishers.get(GOAL, [])) - {own_name}:
         raise RuntimeError("已有其他目标发布者，拒绝抢占")
     return len(subscribers[GOAL])

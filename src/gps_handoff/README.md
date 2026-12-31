@@ -4,22 +4,22 @@
 
 本包用 GPS 缓慢校正激光惯性里程计（LIO）的水平位置。失去 GPS 时固定已获得的水平偏移，让 LIO 连续更新。启动与运行都需要已对齐到 world 的 LIO。GPS 单独不能提供完整姿态，LIO 断流时停止产生新位姿。
 
-当前只在独立命名空间输出，默认关闭 GPS 模拟。未接管规划器、入厅任务、键盘或摇杆，未发布 TF、`/goal`、`/planning/pos_cmd`、`/lidar_slam/odom` 或全局 `/cloud_registered`。本包用于离线和旁路验证，不做实机控制。
+本包有[完整导航接入模式](../../docs/localization.md)和下述独立旁路模式。旁路模式只在独立命名空间输出，默认关闭 GPS 模拟。未接管规划器、入厅任务、键盘或摇杆，未发布 TF、`/goal`、`/planning/pos_cmd`、`/lidar_slam/odom` 或全局 `/cloud_registered`。本包用于离线和旁路验证，不做实机控制。
 
 ## 复现
 
-在仓库根目录使用团队 Noetic 镜像。无需场景点云、图形桌面或已启动的 ROS master。容器只读挂载源码，在临时 Catkin 工作区构建新包，依次运行单元测试、合成往返、两个 ROS 节点和话题检查。
+在仓库根目录使用团队 Noetic 镜像。无需场景点云、图形桌面或已启动的 ROS master。重定位回归读取仓库保存的 manual 栅格图和稀疏扫描。容器只读挂载源码，在临时 Catkin 工作区构建新包，依次运行单元测试、合成往返、两个 ROS 节点和话题检查。
 
 ```bash
 docker run --rm --network none -v "$PWD:/project:ro" --entrypoint bash \
   zhiyi-noetic:dev /project/src/gps_handoff/test/check.sh
 ```
 
-只复跑离线部分需要 Python 3.8+、NumPy、PyYAML。
+只复跑原有离线核心部分需要 Python 3.8+、NumPy、PyYAML。
 
 ```bash
 export PYTHONPATH="$PWD/src/gps_handoff/src:$PYTHONPATH"
-python3 -B -m unittest discover -s src/gps_handoff/test -v
+python3 -B -m unittest discover -s src/gps_handoff/test -p test_core.py -v
 python3 -B src/gps_handoff/test/plaza.py /tmp/gps-trace.csv
 ```
 
@@ -54,7 +54,7 @@ rostopic echo /gps_handoff/status
 - WAIT_LIO 等待首帧，LIO_ONLY 仅靠里程计，RECOVERING 等待连续有效 GPS，FUSED 使用 GPS 修正，DEGRADED 表示 LIO 超过 0.35 s 未更新。丢失 LIO 时不会用旧位姿续发。偏移限速仅约束本包添加的修正，不能抑制上游自身的跳变。
 - 参考定义见 [ROS NavSatFix](https://github.com/ros/common_msgs/blob/noetic-devel/sensor_msgs/msg/NavSatFix.msg) 和 [GeographicLib LocalCartesian](https://github.com/geographiclib/geographiclib/blob/main/src/LocalCartesian.cpp)。
 
-## 验证记录与待对接项
+## 早期旁路验证记录与当时的待对接项
 
 Windows / WSL2、Ubuntu 20.04 Noetic 容器。SUPER 基线 `15a35511e2d472a4259fa77c0f2c718a4ec00d2f`，双层场景登记 SHA-256 为 `280bb3be1b333af92f28baed86af98616e17912a24d9be9962ed491dce294e2e`。本次没有运行 SUPER 或加载 PCD。
 

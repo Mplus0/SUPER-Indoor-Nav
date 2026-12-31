@@ -39,21 +39,8 @@ class Bridge:
                 valid=state not in ('WAIT_LIO', 'DEGRADED')), allow_nan=False)))
 
     def on_fix(self, msg):
-        t = msg.header.stamp.to_sec()
-        if t <= 0 or t > rospy.get_time()+.01:
-            return
-        xy, sigma = None, math.inf
-        if msg.status.status >= 0:
-            try:
-                xy = self.frame.world(msg.latitude, msg.longitude, msg.altitude)[:2]
-            except ValueError:
-                xy = (math.nan, math.nan)
-            c = msg.position_covariance
-            if (msg.position_covariance_type != NavSatFix.COVARIANCE_TYPE_UNKNOWN
-                    and 0 < c[0] < math.inf and 0 < c[4] < math.inf):
-                sigma = math.sqrt(max(c[0], c[4]))
         with self.lock:
-            self.filter.fix(t, xy, sigma)
+            self.filter.observation(self.frame, msg, rospy.get_time())
 
     def on_lio(self, msg):
         t = msg.header.stamp.to_sec()

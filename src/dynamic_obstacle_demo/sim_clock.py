@@ -1,5 +1,6 @@
 """Optional ROS simulation time for repeatable visualization on a pausing host."""
 import time
+import sys
 import rospy
 from rosgraph_msgs.msg import Clock
 from std_msgs.msg import String
@@ -13,6 +14,7 @@ def freeze(msg):
     rospy.signal_shutdown('simulation guard')
 guard=rospy.Subscriber('/corridor/interlock',String,freeze,queue_size=1)
 tick=0
+period=.018 if '--slow-clock' in sys.argv else .009
 start=time.monotonic()
 prev=start
 while not rospy.is_shutdown():
@@ -25,4 +27,4 @@ while not rospy.is_shutdown():
     tick+=1
     if tick%1000==0:
         print('Sim %.2f s, monotonic %.2f s'%(tick*.005,now-start),flush=True)
-    time.sleep(.009)  # Slow wall-time playback for the larger duplex lidar scene.
+    time.sleep(period)

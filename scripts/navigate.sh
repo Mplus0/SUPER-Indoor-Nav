@@ -3,7 +3,10 @@
 set -eu
 cd "$(dirname "$0")/.."
 module=src.duplex_route.client
-if [[ ${1:-} == view ]]; then
+if [[ ${1:-} == trial ]]; then
+    shift
+    exec python3 -B src/dynamic_obstacle_demo/run_live.py "$@"
+elif [[ ${1:-} == view ]]; then
     exec bash scripts/nav_view.sh
 elif [[ ${1:-} == start ]]; then
     shift

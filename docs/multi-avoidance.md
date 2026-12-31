@@ -1,10 +1,27 @@
 # 多人动态避障与导航恢复
 
-基于 `integration/duplex` 的 `fa24c68`。环境为 Windows、Docker Desktop、ROS Noetic、Perfect Drone 理想跟踪、SUPER 与团队 manual 三态图。静态仿真场景为 zhiyi_duplex，使用仓库 docker/maps.sha256 的点云。监视区域为一楼东向走廊。首选演示为 center3。
+原开发分支基于 `integration/duplex` 的 `fa24c68`。环境为 Windows、Docker Desktop、ROS Noetic、Perfect Drone 理想跟踪、SUPER 与团队 manual 三态图。静态仿真场景为 zhiyi_duplex，使用仓库 docker/maps.sha256 的点云。监视区域为一楼东向走廊。首选演示为 center3。
 
 [四人验收核对表](team-review.md) · [主片与参数](multi-evidence/clip.md)
 
 [实验总表](multi-evidence/index.csv) · [航迹与净距对照](multi-evidence/corridor.png) · [公共导航接口](../src/duplex_route/README.md)
+
+## 集成版入口
+
+常驻服务已支持 [`--avoidance`](../src/duplex_route/README.md#走廊避障)。开启后由服务直接处理雷达、让行和恢复，不需要另启监视器。默认不启用，原导航模式和单独手动飞行入口保持可用。普通场景没有模拟行人，下面的独立试验会启动自己的仿真、行人回波和导航服务。
+
+```bash
+docker compose -p multi-nav run --rm -T nav build
+./scripts/navigate.sh trial --slow-clock center3
+./scripts/navigate.sh trial --slow-clock surge3 block3 reblock room3
+python3 -B src/dynamic_obstacle_demo/audit_live.py
+```
+
+- 上述示例使用空闲的 `multi-nav` 工作卷。若已设置 `COMPOSE_PROJECT_NAME`，试验入口会沿用它，编译时请使用同一项目名。在同一个工作卷中串行运行，先停止其他仿真。
+- Linux 宿主机 UID 与镜像 nav 用户的 UID 1000 不同，脚本用 `setfacl` 给该用户授予本轮输出目录的写权限。该命令由 Ubuntu 的 `acl` 包提供。
+- Docker 内使用 Xvfb。软件渲染慢时加 `--slow-clock`，让每个 5 ms 仿真时钟步长约有 18 ms 墙钟时间用于计算。有效扫描时限仍为 0.40 秒。使用 [GPU 无头渲染](docker.md#linux-无头-gpu-渲染) 时可省略该选项。选房窗口长航段可用 `./scripts/navigate.sh ui --timeout 300`，单位为墙钟秒。
+- 在 `outputs/live/index.csv` 及各轮 `metrics.json` 查看离线判定。持续堵塞用例 `block3` 要求悬停至少 8 秒，其他用例要求到达。命令结束后需核对审计结果。
+- 联测范围覆盖一楼指定走廊的东向让行，以及从东侧经主通道回到西梯口的监视和停等。返程不会向侧后方退让。转入西梯前结束走廊监视，沿梯导航继续使用地图和 SUPER 局部规划。
 
 ## 后续优化
 
@@ -72,10 +89,10 @@ Windows 本次使用 D 盘 Python 环境。若默认 python 指向系统商店�
 
 - [试验入口](../src/dynamic_obstacle_demo/live_trial.py) 只发一次 navigate，control 对照额外显式暂停和恢复。中线起点 (−16, 5.50, 1.35)，侧边起点 (−16, 3.00, 1.35)。目标 (−8, 5.50, 1.35)，限速 1 m/s。分别在 x 达到 −14.55、−15.60 米时触发行人。corner_pair 从 y=6.15 起飞，刚开始移动即在增加的遮挡板后触发双人走出、停留、撤回。room3 用公共房间名解析器请求琴房 P101，在走廊内遇到三人，离开监视区后由常驻导航继续飞行。所有用例使用相同风险判断。
 - 仿真端把 /corridor/raw 的激光射线与移动圆柱求交，输出 /cloud_registered。演员轨迹只用于模拟回波、显示和离线验算。每轮行人按给定动作移动，未训练真实行人行为模型。
-- [避障节点](../src/dynamic_obstacle_demo/live_guard.py) 在同一 ROS 图读取 Navigator 状态。默认支持已有的 pause、resume。联调入口另开启下述任务号校验和侧移服务。仅导航服务发布 /goal。节点不读演员真值，不写飞行控制指令。已有仿真接入时只启动该节点，需先确认走廊范围和点云话题。不要在同一 ROS 图再运行 run_live.py 或旧版目标发布脚本。
+- [避障节点](../src/dynamic_obstacle_demo/live_guard.py) 在同一 ROS 图读取 Navigator 状态。默认支持已有的 pause、resume。联调入口另开启下述任务号校验和侧移服务。仅导航服务发布 /goal。节点不读演员真值，不写飞行控制指令。只有兼容旧接口时才单独运行该节点，需先确认走廊范围和点云话题。不要在同一 ROS 图再运行 run_live.py 或旧版目标发布脚本。
 - 由点云聚类、圆柱拟合、速度外推和未分类通道内回波共同判断风险。按速度增加前视距离，最远预测 1.35 秒。阻塞或观测无效时提前请求暂停。暂停不是急停，服务仍需制动和确认悬停。当前位置及未来 0.35 秒计划保留独立扫描保护。保护触发属于失败。
 - 只恢复本节点成功暂停的同一任务，要求 paused、速度不超过 0.08 m/s、至少 6 次连续有效放行观测且持续至少 1.35 秒。行人折返、数据断档或重新受阻均重置计时。换目标或手动暂停不主动接管。本轮使用原子任务号校验。只运行旧版暂停和恢复接口时，不要并发操作任务。
-- 运行脚本已自动开启扩展。手动集成时重新编译，常驻服务附加 `--corridor-hold`，同一容器内加载 ROS 环境后从 /project 启动 `CORRIDOR_HOLD=1 python3 -B src/dynamic_obstacle_demo/live_guard.py`。仿真行人需使用同一传感器链，不可启动第二个目标发布器。普通服务不加参数时行为不变。
+- 独立试验默认运行集成监视器，control 用例只做手动暂停对照。需要旧版外部监视器时，常驻服务附加 `--corridor-hold`，同一容器内加载 ROS 环境后从 /project 启动 `CORRIDOR_HOLD=1 python3 -B src/dynamic_obstacle_demo/live_guard.py`。仿真行人需使用同一传感器链，不可启动第二个目标发布器。普通服务不加参数时行为不变。
 - [侧移服务](../src/dynamic_obstacle_demo/hold_service.py)复用导航服务的互斥锁、地图和目标发布器。只有已接管暂停且任务编号匹配，才能更新等待点或恢复。快走时允许制动过程中更新等待点，恢复始终要求停稳。侧向候选点按观测到的人群左右边界外扩 1.10 米，检查扫描覆盖和侧移范围，在已知图上每 4 厘米校验沿途净空。静态地图条件只作筛选，实测净距仍由离线评估决定。
 - [离线审计](../src/dynamic_obstacle_demo/audit_live.py) 检查同一任务、目标、时序、状态变化、实际速度、行人回放一致性及净距。机体半径 0.20 米，行人半径 0.30 米，使用水平净距保守检查，静态点云和动态净距的相邻样本下界均要求至少 0.50 米。模型不涵盖真机定位和控制误差。
 - 本轮不包含楼梯和二楼的动态行人，首层高度保护不能直接套用到其他楼层。仅对走廊段使用 0.50 米下界；room3 走出监视区后按团队标准另查全程无接触。遮挡用例另计竖直挡板的距离。在狭窄处若两侧都没有符合条件的等待点，仍会保留保护中止，不保证任何人流下都能通过。

@@ -1,4 +1,4 @@
-"""First-floor eastbound corridor guard. No scenario labels or actor poses."""
+"""First-floor corridor guard. No scenario labels or actor poses."""
 import json
 import os
 import math
@@ -6,6 +6,13 @@ from pathlib import Path
 import sys
 import time
 import numpy as np
+
+# The simulator scripts also run directly from this directory.
+if __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+else:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from src.duplex_route.stairs import WEST_TURN
 from headon import sample_plan, PLAN
 from perception import xyz_view
 from predict import Predictor
@@ -198,14 +205,33 @@ def corner_lane(points, pose, target):
     return None
 
 
-def main():
-    sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
+def corridor_target(status, position):
+    """Watch the main aisle and hand off the west stair turn to the planner."""
+    x,y,z = position
+    goal = status['target']
+    if (not goal or status['state'] not in ('flying','pausing','paused')
+            or not (-17.5<x<-6.3 and 2.8<y<6.95 and .8<z<2.1)):
+        return None
+    if 'west_up' in status['crossings']:
+        if x>WEST_TURN[0]+.25 and y>4.2:
+            return WEST_TURN
+        return None
+    if goal['x'] < x-.30 or ('west_down' in status['crossings'] and y<4.2):
+        return None
+    if goal['x']>=-6.3:
+        return (-6.31,5.5,1.35)
+    if 2.8<goal['y']<6.95 and 1.<=goal['z']<=1.9:
+        return tuple(goal[k] for k in 'xyz')
+
+
+def monitor(server=None):
     import rospy
     from std_msgs.msg import String
     from sensor_msgs.msg import PointCloud2
     from quadrotor_msgs.msg import PolynomialTrajectory
     from src.duplex_route.client import Navigator
-    rospy.init_node('corridor_guard')
+    if server is None:
+        rospy.init_node('corridor_guard')
     latest = {}
     rospy.Subscriber('/cloud_registered',PointCloud2,lambda m:latest.update(cloud=m),
                      queue_size=1,buff_size=2**24)
@@ -213,13 +239,21 @@ def main():
     phase = rospy.Publisher('/corridor/phase',String,queue_size=1,latch=True)
     report = rospy.Publisher('/corridor/decision',String,queue_size=10,latch=True)
     interlock = rospy.Publisher('/corridor/interlock',String,queue_size=1)
-    rospy.wait_for_service('/duplex_nav/get_status',timeout=55)
-    nav = Navigator()
-    service=None
-    if os.getenv('CORRIDOR_HOLD')=='1':
-        from duplex_route.srv import CorridorHold
-        rospy.wait_for_service('/duplex_nav/corridor_hold',timeout=10)
-        service=rospy.ServiceProxy('/duplex_nav/corridor_hold',CorridorHold)
+    holds = server is not None or os.getenv('CORRIDOR_HOLD')=='1'
+    if server is not None:
+        from duplex_route.srv import CorridorHoldRequest
+
+        def get_status():
+            with server.lock:
+                return server.task.status()
+    else:
+        rospy.wait_for_service('/duplex_nav/get_status',timeout=55)
+        nav = Navigator()
+        get_status = nav.get_status
+        if holds:
+            from duplex_route.srv import CorridorHold
+            rospy.wait_for_service('/duplex_nav/corridor_hold',timeout=10)
+            service=rospy.ServiceProxy('/duplex_nav/corridor_hold',CorridorHold)
     paused_at=None
     shifted=False
     gate = Gate()
@@ -235,22 +269,21 @@ def main():
         if stamp==previous and fresh:
             continue
         previous = stamp
-        s = nav.get_status()
+        s = get_status()
         task,state = s['task_id'],s['state']
         if not s['pose']:
             continue
         p = tuple(s['pose'][k] for k in 'xyz')
-        target = tuple(s['target'][k] for k in 'xyz') if s['target'] else p
-        # Eastbound room tasks continue through the monitored hall. Outside it,
-        # only report status; leave stair and door geometry to the navigator.
-        if target[0]>=-6.3 and p[0]<-6.3:
-            target=(-6.31,5.5,1.35)
-        in_zone = (-17.5<p[0]<-6.3 and 2.8<p[1]<6.95 and .8<p[2]<2.1
-                   and -17.5<target[0]<-6.3 and 2.8<target[1]<6.95 and 1.<=target[2]<=1.9)
-        if not in_zone:
+        target = corridor_target(s,p)
+        if target is None:
+            if server is not None:
+                server.corridor.phase='standby'
             report.publish(json.dumps(dict(stamp=stamp,task=task,state=state,zone=False)))
             phase.publish(state.upper())
             gate = Gate()
+            predictor = Predictor(spatial=True)
+            paused_at = None
+            shifted = False
             continue
         row = dict(stamp=stamp,task=task,state=state)
         try:
@@ -264,7 +297,7 @@ def main():
             destination=None
             fast_closing = (state=='pausing' and len(tracks)>=2 and
                             all(v<-.61 for _,_,v in tracks))
-            if (service and gate.owner==task and (state=='paused' or fast_closing) and valid and blocked
+            if (holds and target[0]>p[0] and gate.owner==task and (state=='paused' or fast_closing) and valid and blocked
                     and not shifted and paused_at is not None):
                 destination=refuge(points,p,tracks,stamp-paused_at)
                 if destination is not None:
@@ -273,16 +306,22 @@ def main():
                             retreat_needed(p,tracks,predictor.lateral) and
                             retreat_clear(points,p,destination)):
                         row['requested_back_m']=RETREAT
-            if service and action=='resume':
+            if holds and action=='resume':
                 destination=corner_lane(points,p,target)
                 if destination is not None:
                     row['guide_y']=destination
             if action:
-                before = nav.get_status()
+                before = get_status()
                 if before['task_id']==task and before['state']==state:
                     try:
-                        if service:
-                            command='aside_back' if 'requested_back_m' in row else action
+                        command='aside_back' if 'requested_back_m' in row else action
+                        if server is not None:
+                            req=CorridorHoldRequest(task,command,destination or 0.,stamp)
+                            with server.lock:
+                                server.graph()
+                                server.corridor.command(server.task,req,rospy.get_time())
+                                reply=server.task.status()
+                        elif holds:
                             resp=service(task,command,destination or 0.,stamp)
                             reply=json.loads(resp.message)
                             if not resp.success:
@@ -298,7 +337,7 @@ def main():
                         gate.accepted(action,task,reply)
                         row.update(action=action)
                         print(stamp,action,task,p,flush=True)
-                    except ValueError as exc:
+                    except (ValueError,RuntimeError) as exc:
                         row.update(rejected=str(exc))
                         print(stamp,action,str(exc),flush=True)
             label = state.upper()
@@ -306,15 +345,35 @@ def main():
                 label='MOVING ASIDE'
             if state=='paused' and gate.owner:
                 label = 'WAITING' if blocked or not valid else 'CHECKING CLEARANCE'
+            if server is not None and not row.get('action'):
+                with server.lock:
+                    if server.task.task_id==task and server.task.state==state:
+                        if state=='flying':
+                            server.corridor.phase='monitoring'
+                        elif state=='paused' and server.corridor.owner==task:
+                            server.corridor.phase=('stale' if not valid else
+                                                   'waiting' if blocked else 'checking')
             phase.publish(label)
         except ValueError as exc:
             row.update(fault=str(exc))
             report.publish(json.dumps(row))
             interlock.publish(str(exc))
+            # A regular navigation session has no trial clock to freeze.
+            # Relinquish auto-resume and leave the task for manual review.
+            if server is not None:
+                with server.lock:
+                    if server.task.task_id==task:
+                        if server.task.state=='flying':
+                            server.task.command('pause')
+                        server.corridor.owner=None
+                        server.corridor.phase='fault'
+                gate=Gate()
+                rospy.logerr_throttle(2,'Corridor interlock: %s',exc)
+                continue
             time.sleep(.25)
             raise
         report.publish(json.dumps(row))
 
 
 if __name__=='__main__':
-    main()
+    monitor()

@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 from scipy.ndimage import distance_transform_edt
 from src.zhiyi_mapping.src.zhiyi_mapping.grid import ORIGIN, R, load_grid
-from .stairs import FLOOR, HEIGHT, LENGTH, STAIRS, TOLERANCE, profile, stair_at
+from .stairs import FLOOR, HEIGHT, LENGTH, STAIRS, TOLERANCE, WEST_TURN, profile, stair_at
 
 ROOT = Path(__file__).resolve().parents[2]
 MAP = ROOT / 'maps/duplex_manual'
@@ -149,9 +149,10 @@ def route(grid,case):
 
 class LiveGrid(Grid):
     """Cache clearance once. Search both storeys, including stairs outside a local crop."""
-    def __init__(self, path, mode='stairs'):
+    def __init__(self, path, mode='stairs', avoidance=False):
         super().__init__(path)
         self.mode = mode
+        self.avoidance = avoidance
         lib = ct.CDLL('libduplex_search.so')
         self.search = lib.duplex_search
         self.search.argtypes = [np.ctypeslib.ndpointer(np.float32,flags='C_CONTIGUOUS'),
@@ -223,9 +224,20 @@ class LiveGrid(Grid):
             for stair in STAIRS:
                 p, q = stair.approach_point(from_upper), stair.approach_point(to_upper)
                 try:
+                    # Do not cut through the pedestrian waiting strip when
+                    # connecting the east side of the hall to the west stair.
+                    lower = end if from_upper else start
+                    turn = (self.avoidance and stair == STAIRS[0] and
+                            lower[0] > stair.x + stair.width/2)
+                    if turn:
+                        foot = (WEST_TURN[0], stair.y+stair.approach, HEIGHT)
+                        if from_upper:
+                            q = foot
+                        else:
+                            p = foot
                     steps = self._flight(field, stair, p, q)
-                    approach = self._floor(field, start, p)
-                    departure = self._floor(field, q, end)
+                    approach = self._floor(field, start, p, via=WEST_TURN if turn and to_upper else None)
+                    departure = self._floor(field, q, end, via=WEST_TURN if turn and from_upper else None)
                     candidates.append(np.vstack((approach, steps[1:-1], departure)))
                 except NoRoute:
                     continue
@@ -239,7 +251,7 @@ class LiveGrid(Grid):
             raise NoRoute('no connected stair route')
         return min(candidates, key=lambda path: np.linalg.norm(np.diff(path,axis=0),axis=1).sum())
 
-    def _floor(self, field, start, end, exterior=False):
+    def _floor(self, field, start, end, exterior=False, via=None):
         # Only copy the relevant Z band, padded by one blocked cell for the
         # six-neighbour search. Respect explicitly supplied endpoint altitudes.
         if exterior:
@@ -265,6 +277,10 @@ class LiveGrid(Grid):
                 margin = round(.6/R)
                 entrance = slab[:, ymax:ymax+round(.9/R), xmin-margin:xmax+margin]
                 entrance[entrance < .40-1e-6] = 0
+        if via is not None:
+            before = self._search(slab, origin, start, via)
+            after = self._search(slab, origin, via, end)
+            return np.vstack((before[:-1], after))
         return self._search(slab, origin, start, end)
 
     def _flight(self, field, stair, start, end):

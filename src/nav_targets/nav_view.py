@@ -15,6 +15,7 @@ from python_qt_binding import QtCore as C, QtGui as G, QtWidgets as W
 from std_srvs.srv import Trigger
 
 from src.zhiyi_mapping.src.zhiyi_mapping.grid import OCCUPIED, centres, load_grid
+from .semantic_ui import AVOIDANCE
 from .targets import ROOT, ROOMS, room_rows
 
 V = G.QVector3D
@@ -280,11 +281,14 @@ class View(W.QOpenGLWidget):
         if t["error_m"] is not None:
             label(w-338, 59, f"误差 {t['error_m']:.3f} m")
         message = " · ".join(part for part in (health if failed else "", t["reason"]) if part)
+        if not message and not health and not failed:
+            message = AVOIDANCE.get(t.get("avoidance"), "")
         pose = t["pose"]
         if not message and pose and not self.count:
             message = "本地没有匹配的地图，仅显示轨迹"
         if message:
-            p.fillRect(0, 80, w, 40, G.QColor("#462e25"))
+            bg = "#103b43" if t.get("avoidance")=="monitoring" and not failed else "#462e25"
+            p.fillRect(0, 80, w, 40, G.QColor(bg))
             label(24, 106, message, 16, "#ffc491")
         if pose:
             for i, (key, value) in enumerate([("X", pose["x"]), ("Y", pose["y"]),

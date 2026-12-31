@@ -49,6 +49,10 @@ class Stair:
 # The east entrance has less space between the first tread and the opposite wall.
 STAIRS = (Stair(-12.48, 2.55, 2.80, .6), Stair(31.10, -5.34, 2.68, .39))
 
+# Approach the west stair from the main aisle, leaving its east side clear
+# for people waiting along the southern edge of the corridor.
+WEST_TURN = (STAIRS[0].x - STAIRS[0].width/4, 5.50, HEIGHT)
+
 
 def stair_at(point):
     return next((stair for stair in STAIRS if stair.contains(point)), None)

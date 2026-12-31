@@ -26,13 +26,17 @@ MAPS = {name: ROOT/'maps'/('duplex_'+name)/'grid.npz' for name in ('manual','gui
 
 
 class Server:
-    def __init__(self, grid, stall, retries):
+    def __init__(self, grid, stall, retries, corridor_hold=False):
         self.lock = Lock()
         self.master = rosgraph.Master(rospy.get_name())
         self.graph()
         self.publisher = rospy.Publisher(GOAL,PoseStamped,queue_size=1)
         self.cloud = None
         self.task = Task(grid,self.send,self.obstacles,stall,retries)
+        self.corridor = None
+        if corridor_hold:
+            from src.dynamic_obstacle_demo.hold_service import install
+            self.corridor = install(self)
         self.odom = rospy.Subscriber(ODOM,Odometry,self.update,queue_size=10)
         self.local = rospy.Subscriber('/fsm_node/rog_map/inf_occ',PointCloud2,
                                       self.observe,queue_size=1,buff_size=2**24)
@@ -41,7 +45,8 @@ class Server:
                     'pause': Trigger, 'resume': Trigger, 'cancel': Trigger, 'get_status': Trigger}
         for action,kind in services.items():
             rospy.Service('/duplex_nav/'+action,kind,lambda req, op=action: self.handle(op,req))
-        rospy.loginfo('Navigation ready, map %s, mode %s',grid.path,grid.mode)
+        rospy.loginfo('Navigation ready, map %s, mode %s, corridor hold %s',
+                      grid.path,grid.mode,corridor_hold)
 
     def graph(self):
         state = self.master.getSystemState()
@@ -90,11 +95,14 @@ class Server:
             task = self.task
             try:
                 if action=='get_status':
-                    return True,json.dumps(task.status())
+                    status = task.status()
+                    status['avoidance'] = self.corridor.phase if self.corridor else 'off'
+                    return True,json.dumps(status)
                 if action=='set_map':
                     if task.state not in FINISHED:
                         raise ValueError('finish or cancel the task before switching maps')
-                    task.grid = LiveGrid(MAPS.get(req.path,req.path), mode=task.grid.mode)
+                    task.grid = LiveGrid(MAPS.get(req.path,req.path), mode=task.grid.mode,
+                                         avoidance=task.grid.avoidance)
                     task.finish('idle')
                     task.target = None
                     task.index = task.replans = 0
@@ -105,8 +113,9 @@ class Server:
                         raise RuntimeError('no fresh odometry')
                     target = Pose(req.x,req.y,req.z,req.yaw) if action in ('navigate','change_goal') else None
                     task.command(action,target)
-                    if hasattr(self,'corridor'):
-                        self.corridor.owner = None
+                if self.corridor:
+                    self.corridor.owner = None
+                    self.corridor.phase = 'standby'
                 rospy.loginfo('%s task %d -> %s',action,task.task_id,task.state)
                 return True,json.dumps(task.status())
             except (ValueError,RuntimeError,OSError,KeyError) as exc:
@@ -120,7 +129,9 @@ def main():
                         help='follow the indoor stairs (default) or use unrestricted 3D search')
     parser.add_argument('--stall',type=float,default=8.)
     parser.add_argument('--retries',type=int,default=2)
-    parser.add_argument('--corridor-hold',action='store_true',help='enable task-bound first-floor waiting points')
+    guard = parser.add_mutually_exclusive_group()
+    guard.add_argument('--avoidance',action='store_true',help='monitor first-floor corridor and yield to pedestrians')
+    guard.add_argument('--corridor-hold',action='store_true',help='provide the service for an external guard only')
     args = parser.parse_args(rospy.myargv()[1:])
     if not 0<args.stall<=25 or not 0<=args.retries<=5:
         parser.error('expected 0 < stall <= 25 and 0 <= retries <= 5')
@@ -135,12 +146,16 @@ def main():
     rospy.wait_for_message(ODOM,Odometry,timeout=30)
     if Path('/ws/run/duplex/source.sha256').read_text().strip() != (ROOT/'docker/maps.sha256').read_text().split()[0]:
         parser.error('scene digest mismatch')
-    grid = LiveGrid(MAPS.get(args.map,args.map), mode=args.mode)
-    server = Server(grid,args.stall,args.retries)
-    if args.corridor_hold:
-        from src.dynamic_obstacle_demo.hold_service import install
-        server.corridor = install(server)
-    rospy.spin()
+    grid = LiveGrid(MAPS.get(args.map,args.map), mode=args.mode,
+                    avoidance=args.avoidance or args.corridor_hold)
+    if args.avoidance:
+        rospy.wait_for_message('/cloud_registered',PointCloud2,timeout=30)
+    server = Server(grid,args.stall,args.retries,grid.avoidance)
+    if args.avoidance:
+        from src.dynamic_obstacle_demo.live_guard import monitor
+        monitor(server)
+    else:
+        rospy.spin()
 
 
 if __name__=='__main__':

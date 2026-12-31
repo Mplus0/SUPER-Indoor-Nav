@@ -5,7 +5,7 @@ import numpy as np
 from scipy.ndimage import distance_transform_edt
 
 from src.duplex_route.planner import LiveGrid, NoRoute, ROOT, points
-from src.duplex_route.stairs import STAIRS, LENGTH, profile
+from src.duplex_route.stairs import STAIRS, LENGTH, WEST_TURN, profile
 
 
 class LiveGridTests(TestCase):
@@ -117,3 +117,15 @@ class LiveGridTests(TestCase):
         for a,b in [('TERRACE','entry'),('entry','LOBBY')]:
             route = manual.plan(self.points[a],self.points[b])
             np.testing.assert_array_equal(route[-1],self.points[b])
+
+    def test_guarded_west_turn_stays_out_of_waiting_strip(self):
+        grid=LiveGrid(self.grid.path,avoidance=True)
+        for a,b in [('P101','A202'),('A202','P101')]:
+            path=grid.plan(self.points[a],self.points[b])
+            self.assertTrue(any(np.allclose(p,WEST_TURN) for p in path))
+            self.assertTrue(any(STAIRS[0].contains(p) for p in path))
+            for p,q in zip(path,path[1:]):
+                for x,y,z in np.linspace(p,q,80):
+                    if -12.1<x<-6.3 and z<2:
+                        self.assertGreater(y,4.45)
+            np.testing.assert_array_equal(path[-1],self.points[b])

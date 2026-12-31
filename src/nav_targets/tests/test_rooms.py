@@ -70,3 +70,24 @@ class RoomTests(unittest.TestCase):
         self.assertIn("二楼露台",out.getvalue())
         self.assertEqual(out.getvalue().count("[已解析]"),4)
         self.assertIn("门口  x=-35.5",out.getvalue())
+
+    def test_avoidance_updates_do_not_resubmit_room(self):
+        from unittest.mock import Mock
+        from src.nav_targets.semantic_ui import menu
+        nav=Mock()
+        task=dict(task_id=9, state='flying', waypoint_index=1, waypoint_count=8,
+                  replans=0,pose=dict(x=-14.,y=5.5,z=1.35),error_m=15.)
+        nav.navigate.return_value=task
+        nav.get_status.side_effect=[
+            dict(task,state='pausing',avoidance='aside_back'),
+            dict(task,state='paused',avoidance='waiting'),
+            dict(task,state='paused',avoidance='checking'),
+            dict(task,state='planning',avoidance='resuming'),
+            dict(task,state='arrived',error_m=.05)]
+        with patch('builtins.input',side_effect=['P101','q']), patch('time.sleep'), redirect_stdout(io.StringIO()) as output:
+            menu(nav)
+        for label in ['向侧后方让行','悬停等待行人通过','确认通道已清空','恢复原任务','已到达']:
+            self.assertIn(label,output.getvalue())
+        nav.navigate.assert_called_once()
+        nav.resume.assert_not_called()
+        nav.cancel.assert_not_called()

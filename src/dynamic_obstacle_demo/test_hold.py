@@ -56,6 +56,7 @@ class WaitingPoint(unittest.TestCase):
         goal=self.task.target
         self.gate.command(self.task,self.req,10.)
         self.task.send.assert_called_once_with((-14.5,3.38,1.35),0.)
+        self.assertEqual(self.gate.phase,'aside_back')
         self.assertIs(self.task.target,goal)
 
     def test_sensitivity_preserves_recorded_flight(self):
@@ -100,6 +101,7 @@ class WaitingPoint(unittest.TestCase):
         self.gate.command(self.task,self.req,10.2)
         self.task.command.assert_called_with('resume')
         self.assertIsNone(self.gate.owner)
+        self.assertEqual(self.gate.phase,'resuming')
 
     def test_screen_guidance_uses_both_map_and_scan(self):
         from live_guard import corner_lane

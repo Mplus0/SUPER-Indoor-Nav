@@ -110,6 +110,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('case', choices=['control','clear','room3','corner_pair','center2','center3','surge3','slow3','brisk2','parallel2','parallel3','yield2','yield3','block3','reblock'])
     parser.add_argument('--record', action='store_true')
+    parser.add_argument('--slow-clock', action='store_true')
     args = parser.parse_args()
     case = args.case
     folder = Path('/evidence')
@@ -126,18 +127,17 @@ def main():
 
     try:
         os.environ.update(INIT_Y='6.15' if case=='corner_pair' else '3.0' if case.startswith('parallel') else '5.5',
-                          CORRIDOR_HOLD='1',INIT_YAW='0', MAX_VEL='1.0', INFLATION_STEP='3')
+                          INIT_YAW='0', MAX_VEL='1.0', INFLATION_STEP='3')
         launch('sim','bash','/project/docker/nav.sh','sim','sensor_cloud:=/corridor/raw','sim_clock:=true')
         deadline = time.monotonic()+40
         while not rosgraph.is_master_online() or not rosgraph.Master('/trial').hasParam('/use_sim_time'):
             if time.monotonic()>deadline:
                 raise RuntimeError('ROS master missing')
             time.sleep(.2)
-        node('clock','sim_clock.py')
+        node('clock','sim_clock.py', *(['--slow-clock'] if args.slow_clock else []))
         node('scene','lidar_scene.py','clear' if case=='control' else case)
-        launch('server','python3','-Bu','-m','src.duplex_route.server','--map','manual','--corridor-hold')
-        if case!='control':
-            node('guard','live_guard.py')
+        launch('server','python3','-Bu','-m','src.duplex_route.server','--map','manual',
+               *([] if case=='control' else ['--avoidance']))
         if args.record:
             launch('recorder','rosbag','record','--lz4','-O',str(folder/'corridor.bag'),
                    '/clock','/goal','/lidar_slam/odom','/cloud_registered','/planning_cmd/poly_traj',

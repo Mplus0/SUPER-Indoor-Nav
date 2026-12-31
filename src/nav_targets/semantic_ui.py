@@ -1,5 +1,6 @@
 """Room menu for the running duplex navigation service."""
 
+import argparse
 import time
 
 from . import resolve_target
@@ -12,6 +13,13 @@ PHASES = {
     "planning": "规划中", "flying": "飞行中", "recovering": "正在恢复",
     "pausing": "正在暂停", "paused": "已暂停", "cancelling": "正在取消",
     "changing": "正在更换目标",
+}
+
+AVOIDANCE = {
+    "monitoring": "走廊监视中", "braking": "减速让行", "aside": "侧移让行",
+    "aside_back": "向侧后方让行", "waiting": "悬停等待行人通过",
+    "checking": "确认通道已清空", "resuming": "恢复原任务",
+    "stale": "等待有效雷达观测", "fault": "扫描保护触发，请检查后手动恢复",
 }
 
 
@@ -48,7 +56,8 @@ def follow(nav, target, task, timeout=180):
             print(f"[结果未知] {name}  ·  服务状态 {state}")
             return
 
-        progress = (state, task["waypoint_index"], task["waypoint_count"], task["replans"])
+        avoidance = AVOIDANCE.get(task.get("avoidance"))
+        progress = (state, task["waypoint_index"], task["waypoint_count"], task["replans"], avoidance)
         if progress != previous:
             pos = task["pose"]
             detail = (f"位置 ({pos['x']:.3f}, {pos['y']:.3f}, {pos['z']:.3f}) m"
@@ -59,6 +68,8 @@ def follow(nav, target, task, timeout=180):
             phase = PHASES[state]
             if state == "flying":
                 phase += f" {task['waypoint_index']}/{task['waypoint_count']}"
+            if avoidance:
+                phase += f"  ·  {avoidance}"
             print(f"[导航中] {name}  ·  {phase}  ·  {detail}", flush=True)
             previous = progress
         if time.monotonic() >= deadline:
@@ -68,7 +79,7 @@ def follow(nav, target, task, timeout=180):
         task = nav.get_status()
 
 
-def menu(nav):
+def menu(nav, timeout=180):
     table = read_json(ROOMS)
     show_rooms(table)
     while True:
@@ -92,7 +103,7 @@ def menu(nav):
         except ValueError as exc:
             print(f"[请求被拒绝] {target.point_id}  ·  {exc}")
             continue
-        follow(nav, target, task)
+        follow(nav, target, task, timeout)
 
 
 def main():
@@ -102,8 +113,13 @@ def main():
     except ImportError as exc:
         print(f"[服务不可用] {exc}，请在已编译的导航容器中运行。")
         return 2
+    parser = argparse.ArgumentParser(description="选房并等待导航结果")
+    parser.add_argument("--timeout", type=int, default=180, help="每次等候的最长秒数，超时保留任务")
+    args = parser.parse_args(rospy.myargv()[1:])
+    if args.timeout <= 0:
+        parser.error("--timeout 必须大于 0")
     try:
-        menu(Navigator())
+        menu(Navigator(), args.timeout)
     except EOFError:
         return 0
     except KeyboardInterrupt:

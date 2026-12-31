@@ -45,6 +45,7 @@ def resume_past_screen(task, y):
 class Holds:
     def __init__(self):
         self.owner = None
+        self.phase = 'standby'
 
     def command(self, task, request, now):
         if (task.task_id!=request.task_id or task.stamp is None or
@@ -54,6 +55,7 @@ class Holds:
         if action=='pause' and task.state=='flying':
             task.command('pause')
             self.owner = task.task_id
+            self.phase = 'braking'
             return
         # During braking, redirect the hover request only. Resume still requires
         # a fully confirmed stop, same owner and a fresh scan.
@@ -68,10 +70,12 @@ class Holds:
             else:
                 task.command('resume')
             self.owner=None
+            self.phase='resuming'
         elif action in ('aside','aside_back'):
             point=validate_line(task,request.hold_y,back=action=='aside_back')
             task.send(point,task.pose.yaw)
             task.state='pausing'
+            self.phase=action
         else:
             raise ValueError('unknown guard command')
 

@@ -1,6 +1,6 @@
 import unittest
 import numpy as np
-from live_guard import Gate, risk
+from live_guard import Gate, risk, corridor_target, WEST_TURN
 from headon import people, YIELD_CASES
 
 
@@ -71,3 +71,15 @@ class GateTests(unittest.TestCase):
                 pos=np.array(people(mode,t))
                 for i in range(1,len(pos)):
                     self.assertGreater(np.linalg.norm(pos[:i]-pos[i],axis=1).min(),.60)
+
+    def test_hall_to_room_and_west_stair_handoff(self):
+        status=dict(state='flying',target=dict(x=1.07,y=8.8,z=1.35),crossings=[])
+        self.assertEqual(corridor_target(status,(-16,5.5,1.35)),(-6.31,5.5,1.35))
+        self.assertIsNone(corridor_target(status,(-5,5.5,1.35)))
+        status.update(target=dict(x=-7.44,y=4.74,z=5.094),crossings=['west_up'])
+        self.assertEqual(corridor_target(status,(-9,5.5,1.35)),WEST_TURN)
+        self.assertIsNone(corridor_target(status,(-13.18,5.5,1.35)))
+        self.assertIsNone(corridor_target(status,(-12.48,3.15,1.35)))
+        self.assertIsNone(corridor_target(status,(-9,5.5,5.094)))
+        status['state']='cancelled'
+        self.assertIsNone(corridor_target(status,(-9,5.5,1.35)))

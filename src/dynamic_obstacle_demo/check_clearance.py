@@ -26,7 +26,9 @@ def read_map(root):
         points = np.fromfile(f, '<f4').reshape(-1, 3)
     if points.shape != (15889462, 3) or not np.isfinite(points).all():
         raise ValueError('Invalid indoor XYZ data')
-    return cKDTree(points), digest
+    # The duplex cloud has millions of coplanar samples. Use the same
+    # sliding-midpoint splits as evaluate_duplex.py for exact nearest neighbours.
+    return cKDTree(points, balanced_tree=False, leafsize=48), digest
 
 
 def summarize(t, gaps, travel):

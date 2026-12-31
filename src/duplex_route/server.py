@@ -41,7 +41,7 @@ class Server:
                     'pause': Trigger, 'resume': Trigger, 'cancel': Trigger, 'get_status': Trigger}
         for action,kind in services.items():
             rospy.Service('/duplex_nav/'+action,kind,lambda req, op=action: self.handle(op,req))
-        rospy.loginfo('Navigation ready, map %s',grid.path)
+        rospy.loginfo('Navigation ready, map %s, mode %s',grid.path,grid.mode)
 
     def graph(self):
         state = self.master.getSystemState()
@@ -75,7 +75,7 @@ class Server:
             try:
                 if not math.isfinite(speed) or abs((rospy.Time.now()-msg.header.stamp).to_sec())>.5:
                     return
-                self.task.tick(msg.header.stamp.to_sec(),read_odom(msg),speed)
+                self.task.tick(msg.header.stamp.to_sec(),read_odom(msg),speed,v.z)
             except RuntimeError as exc:
                 self.task.finish('failed',str(exc))
                 rospy.logerr_throttle(2,str(exc))
@@ -94,7 +94,7 @@ class Server:
                 if action=='set_map':
                     if task.state not in FINISHED:
                         raise ValueError('finish or cancel the task before switching maps')
-                    task.grid = LiveGrid(MAPS.get(req.path,req.path))
+                    task.grid = LiveGrid(MAPS.get(req.path,req.path), mode=task.grid.mode)
                     task.finish('idle')
                     task.target = None
                     task.index = task.replans = 0
@@ -114,6 +114,8 @@ class Server:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--map',default='manual',help='manual, guided, or a v2 grid.npz path')
+    parser.add_argument('--mode', choices=('stairs','fast'), default='stairs',
+                        help='follow the indoor stairs (default) or use unrestricted 3D search')
     parser.add_argument('--stall',type=float,default=8.)
     parser.add_argument('--retries',type=int,default=2)
     args = parser.parse_args(rospy.myargv()[1:])
@@ -130,7 +132,7 @@ def main():
     rospy.wait_for_message(ODOM,Odometry,timeout=30)
     if Path('/ws/run/duplex/source.sha256').read_text().strip() != (ROOT/'docker/maps.sha256').read_text().split()[0]:
         parser.error('scene digest mismatch')
-    grid = LiveGrid(MAPS.get(args.map,args.map))
+    grid = LiveGrid(MAPS.get(args.map,args.map), mode=args.mode)
     server = Server(grid,args.stall,args.retries)
     rospy.spin()
 

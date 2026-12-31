@@ -49,6 +49,8 @@ docker compose down
 
 ## 目标导航
 
+室内跨层默认沿东梯或西梯的两段坡道飞行，中间平台保持平飞。需要原来的梯井快速升降时，在启动常驻服务时加 [`--mode fast`](src/duplex_route/README.md#跨楼层方式)。房号、坐标和选房菜单共用同一模式。
+
 **[常驻导航服务和成员调用示例](src/duplex_route/README.md)** 支持在同一次仿真内连续导航、跨层选路、暂停、恢复、取消、途中换目标、查询状态和切换地图。首次使用先执行 `docker compose run --rm -T nav build`。仿真就绪后，在终端 A 运行 `./scripts/navigate.sh start --map guided`，终端 B 用 `./scripts/navigate.sh navigate --name A202 --wait` 导航。两个终端使用同一 Compose 项目。室外转场用 `--map manual`。
 
 开发跨房间和跨层规划时可直接读取[人工扫描地图](maps/duplex_manual/README.md)中的 `maps/duplex_manual/grid.npz`。[平面预览](maps/duplex_manual/overview.png)显示两层实测切片和航迹。需要占据点云时运行 `git lfs pull --include="maps/duplex_manual/occupied.pcd"`。正式自主探索请从空图开始。

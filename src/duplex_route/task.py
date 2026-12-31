@@ -4,6 +4,7 @@ import math
 
 from src.nav_targets import Pose
 from .planner import NoRoute
+from .stairs import FLOOR, stair_at
 
 FINISHED = ('idle', 'arrived', 'cancelled', 'failed')
 STOPPING = ('pausing', 'cancelling', 'changing', 'recovering')
@@ -24,6 +25,7 @@ class Task:
         self.state, self.reason = 'idle', ''
         self.task_id = self.replans = self.index = 0
         self.path = []
+        self.rolling = False
         self.pose = self.target = self.leg = None
         self.stamp = self.speed = None
         self.stable = None
@@ -35,7 +37,8 @@ class Task:
                     speed_mps=self.speed, target=vars(self.target) if self.target else None,
                     error_m=math.dist(xyz(self.pose),xyz(self.target)) if self.target and self.pose else None,
                     waypoint=self.leg, waypoint_index=self.index, waypoint_count=len(self.path),
-                    replans=self.replans, crossings=self.crossings, grid=str(self.grid.path),
+                    replans=self.replans, crossings=self.crossings, mode=self.grid.mode,
+                    grid=str(self.grid.path),
                     grid_sha256=self.grid.digest)
 
     def finish(self, state, reason=''):
@@ -104,7 +107,7 @@ class Task:
         else:
             raise ValueError(f'cannot {action} while {self.state}')
 
-    def tick(self, stamp, pose, speed):
+    def tick(self, stamp, pose, speed, vz=0.):
         if self.stamp is not None:
             if stamp <= self.stamp:
                 return
@@ -145,9 +148,13 @@ class Task:
             self.path = route[1:].tolist()
             self.index = 0
             self.crossings = []
+            # A recovery path can include a temporary obstacle overlay. Follow
+            # its checked segments exactly instead of cutting across a corner.
+            self.rolling = (self.grid.mode == 'stairs' and not self.replans
+                            and any(stair_at(p) for p in route))
             for a,b in zip(route,route[1:]):
-                if (a[2] < 3.744) != (b[2] < 3.744):
-                    x = a[0]+(b[0]-a[0])*(3.744-a[2])/(b[2]-a[2])
+                if (a[2] < FLOOR) != (b[2] < FLOOR):
+                    x = a[0]+(b[0]-a[0])*(FLOOR-a[2])/(b[2]-a[2])
                     stairs = 'west' if x<0 else 'east' if x<34 else 'exterior'
                     self.crossings.append(stairs+('_up' if b[2]>a[2] else '_down'))
             self.state = 'flying'
@@ -160,6 +167,10 @@ class Task:
         if distance < self.best-.08:
             self.best, self.progress = distance,stamp
         final = self.index==len(self.path)
+        if (self.rolling and not final and distance < .85 and speed >= .1
+                and abs(vz) < .8 and self.grid.can_roll(xyz(pose),self.leg,self.path[self.index])):
+            self.next_leg()
+            return
         if distance <= (.30 if final else .22) and speed<=.08:
             if self.stable is None:
                 self.stable = stamp

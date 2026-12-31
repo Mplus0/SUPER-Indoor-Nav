@@ -16,7 +16,7 @@ B = Pose(0.,3.,1.35,-1.)
 
 class TaskTests(TestCase):
     def setUp(self):
-        self.grid = Mock(path=Path('grid.npz'),digest='test')
+        self.grid = Mock(path=Path('grid.npz'),digest='test',mode='stairs')
         self.grid.plan.side_effect = lambda start,end,blocked: np.array([start,end])
         self.sent = []
         self.points = np.array([[.5,0.,1.35]])
@@ -115,3 +115,29 @@ class TaskTests(TestCase):
         self.assertEqual(self.nav.target,A)
         self.assertEqual(self.nav.state,'flying')
         self.assertEqual(self.sent,[A])
+
+    def test_rolling_checks_speed_and_chord_and_preserves_final_hold(self):
+        start=Pose(-12.48,2.55,1.35,0.)
+        goal=Pose(-12.48,-1.17,3.222,0.)
+        mid=Pose(-12.48,.69,2.286,0.)
+        moving=Pose(-12.48,1.15,2.05,0.)
+        self.grid.plan.side_effect=lambda *_: np.array([
+            [start.x,start.y,start.z],[mid.x,mid.y,mid.z],[goal.x,goal.y,goal.z]])
+        self.nav.tick(.05,start,0.)
+        self.nav.command('navigate',goal)
+        self.nav.job.result(timeout=1)
+        self.nav.tick(.1,start,0.)
+        self.assertEqual(self.nav.status()['mode'],'stairs')
+        self.nav.tick(.2,moving,1.,.85)
+        self.grid.can_roll.assert_not_called()
+        self.grid.can_roll.return_value=False
+        self.nav.tick(.3,moving,1.,.45)
+        self.assertEqual(len(self.sent),1)
+        self.grid.can_roll.return_value=True
+        self.nav.tick(.4,moving,1.,.45)
+        self.assertEqual(self.sent[-1],goal)
+        self.nav.tick(.5,goal,.5)
+        self.assertEqual(self.nav.state,'flying')
+        for stamp in (.6,1.,1.4,1.7):
+            self.nav.tick(stamp,goal,0.)
+        self.assertEqual(self.nav.state,'arrived')

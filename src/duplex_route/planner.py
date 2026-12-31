@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 from scipy.ndimage import distance_transform_edt
 from src.zhiyi_mapping.src.zhiyi_mapping.grid import ORIGIN, R, load_grid
+from .stairs import FLOOR, HEIGHT, LENGTH, STAIRS, TOLERANCE, profile, stair_at
 
 ROOT = Path(__file__).resolve().parents[2]
 MAP = ROOT / 'maps/duplex_manual'
@@ -148,8 +149,9 @@ def route(grid,case):
 
 class LiveGrid(Grid):
     """Cache clearance once. Search both storeys, including stairs outside a local crop."""
-    def __init__(self, path):
+    def __init__(self, path, mode='stairs'):
         super().__init__(path)
+        self.mode = mode
         lib = ct.CDLL('libduplex_search.so')
         self.search = lib.duplex_search
         self.search.argtypes = [np.ctypeslib.ndpointer(np.float32,flags='C_CONTIGUOUS'),
@@ -172,6 +174,10 @@ class LiveGrid(Grid):
         idx = self.index(xyz)
         if self.clearance[tuple(idx)] <= .300001:
             raise NoRoute('endpoint lacks clearance')
+        if self.mode == 'stairs':
+            stair = stair_at(xyz)
+            if stair and abs(xyz[2] - profile(stair.y-xyz[1])) > TOLERANCE:
+                raise NoRoute('outside stair height band')
         return idx
 
     def plan(self, start, end, blocked=None):
@@ -184,6 +190,121 @@ class LiveGrid(Grid):
             field[tuple(indices[inside].T)] = 0.
             if not field[tuple(a)] or not field[tuple(b)]:
                 raise NoRoute('local obstacle at endpoint')
+        if self.mode == 'fast':
+            return self._search(field, self.origin, start, end)
+
+        first, last = stair_at(start), stair_at(end)
+        if first and first == last:
+            return self._flight(field, first, start, end)
+
+        # Floor paths cannot use a shaft as a shortcut. A stair endpoint can
+        # reach either floor via the remaining part of the same staircase.
+        from_upper = start[2] >= FLOOR
+        to_upper = end[2] >= FLOOR
+        candidates = []
+        if first or last:
+            for upper in (False, True):
+                if (not first and upper != from_upper) or (not last and upper != to_upper):
+                    continue
+                p = first.approach_point(upper) if first else start
+                q = last.approach_point(upper) if last else end
+                try:
+                    path = self._floor(field, p, q)
+                    if first:
+                        path = np.vstack((self._flight(field, first, start, p)[:-1], path))
+                    if last:
+                        path = np.vstack((path, self._flight(field, last, q, end)[1:]))
+                    candidates.append(path)
+                except NoRoute:
+                    continue
+        elif from_upper == to_upper:
+            return self._floor(field, start, end)
+        else:
+            for stair in STAIRS:
+                p, q = stair.approach_point(from_upper), stair.approach_point(to_upper)
+                try:
+                    steps = self._flight(field, stair, p, q)
+                    approach = self._floor(field, start, p)
+                    departure = self._floor(field, q, end)
+                    candidates.append(np.vstack((approach, steps[1:-1], departure)))
+                except NoRoute:
+                    continue
+            # The outdoor stairs and forecourt extend south of the indoor wings.
+            if min(start[1], end[1]) < -20:
+                try:
+                    candidates.append(self._floor(field, start, end, exterior=True))
+                except NoRoute:
+                    pass
+        if not candidates:
+            raise NoRoute('no connected stair route')
+        return min(candidates, key=lambda path: np.linalg.norm(np.diff(path,axis=0),axis=1).sum())
+
+    def _floor(self, field, start, end, exterior=False):
+        # Only copy the relevant Z band, padded by one blocked cell for the
+        # six-neighbour search. Respect explicitly supplied endpoint altitudes.
+        if exterior:
+            slab = field.copy()
+            origin = self.origin
+        else:
+            z = HEIGHT + (FLOOR if start[2] >= FLOOR else 0.)
+            lo = int((min(z-TOLERANCE, start[2], end[2])-self.origin[2])/R)
+            hi = int((max(z+TOLERANCE, start[2], end[2])-self.origin[2])/R)+1
+            slab = np.pad(field[lo:hi], ((1,1),(0,0),(0,0)))
+            origin = self.origin + [0,0,(lo-1)*R]
+        # Keep the upper approach clear of the railing around the opening.
+        upper = start[2] >= FLOOR and not exterior
+        pad = .5 if upper else 0.
+        for stair in STAIRS:
+            xmin = int((stair.x - stair.width/2 - pad - origin[0])/R)
+            xmax = int((stair.x + stair.width/2 + pad - origin[0])/R)+1
+            ymin = int((stair.y - LENGTH - pad - origin[1])/R)
+            ymax = int((stair.y + (pad+.1 if upper else 0.) - origin[1])/R)+1
+            slab[:,ymin:ymax,xmin:xmax] = 0
+            if not upper and not exterior:
+                # Leave an extra voxel around the exposed ends of the handrails.
+                margin = round(.6/R)
+                entrance = slab[:, ymax:ymax+round(.9/R), xmin-margin:xmax+margin]
+                entrance[entrance < .40-1e-6] = 0
+        return self._search(slab, origin, start, end)
+
+    def _flight(self, field, stair, start, end):
+        path = stair.centerline(start,end)
+        for p,q in zip(path,path[1:]):
+            if not self._clear(field, p, q, .300001):
+                raise NoRoute('blocked stair')
+        return path
+
+    def can_roll(self, pos, leg, ahead):
+        # Allow earlier handoff on straight runs than at the landing. Keep
+        # sharp turns stop-to-stop and check the new chord from actual odometry.
+        u = np.subtract(leg, pos)
+        v = np.subtract(ahead, leg)
+        distance = np.linalg.norm(u)
+        length = np.linalg.norm(v)
+        if distance < .18 or length < .22:
+            return False
+        cosine = np.dot(u,v)/(distance*length)
+        if cosine < .80 or (cosine < .98 and distance > .45):
+            return False
+        return self._clear(self.clearance, pos, ahead, .50-1e-6)
+
+    def _clear(self, field, start, end, clearance):
+        sample = np.linspace(start,end,1+max(1,math.ceil(math.dist(start,end)/.02)))
+        ijk = np.floor((sample-self.origin)/R).astype(int)
+        if field[tuple(ijk[:,::-1].T)].min() <= clearance:
+            return False
+        x,y,z = sample.T
+        for stair in STAIRS:
+            s = stair.y-y
+            inside = (abs(x-stair.x)<=stair.width/2) & (s>=0) & (s<=LENGTH)
+            if inside.any() and np.any(abs(z[inside] - profile(s[inside])) > TOLERANCE):
+                return False
+        return True
+
+    def _search(self, field, origin, start, end):
+        a,b = np.floor((np.array([start,end])-origin)/R).astype(int)[:,::-1]
+        if min(field[tuple(a)],field[tuple(b)]) <= .300001:
+            raise NoRoute('blocked floor connection')
         nz,ny,nx = field.shape
         first,last = map(int,np.ravel_multi_index(np.array([a,b]).T, field.shape))
         parent = np.empty(field.size,np.uint8)
@@ -194,5 +315,5 @@ class LiveGrid(Grid):
         while path[-1] != first:
             path.append(path[-1]-delta[parent[path[-1]]])
         xyz = np.column_stack(np.unravel_index(path[::-1],field.shape))[:,::-1]
-        path = np.vstack((start, self.origin+(xyz+.5)*R, end))
-        return simplify(path,field,self.origin,R)
+        path = np.vstack((start, origin+(xyz+.5)*R, end))
+        return simplify(path,field,origin,R)

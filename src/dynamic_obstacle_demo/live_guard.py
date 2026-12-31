@@ -226,7 +226,8 @@ def corridor_target(status, position):
     if (not goal or status['state'] not in ('flying','pausing','paused')
             or not (-17.5<x<-6.3 and 2.8<y<6.95 and .8<z<2.1)):
         return None
-    if 'west_up' in status['crossings']:
+    if ('west_up' in status['crossings'] or
+            (goal['x']<WEST_TURN[0] and 2.8<goal['y']<4.2 and 1.<=goal['z']<=1.9)):
         if x>WEST_TURN[0]+.25 and y>4.2:
             return WEST_TURN
         return None

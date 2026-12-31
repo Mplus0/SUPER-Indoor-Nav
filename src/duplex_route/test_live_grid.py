@@ -129,3 +129,12 @@ class LiveGridTests(TestCase):
                     if -12.1<x<-6.3 and z<2:
                         self.assertGreater(y,4.45)
             np.testing.assert_array_equal(path[-1],self.points[b])
+
+    def test_lobby_return_stays_in_main_aisle(self):
+        grid=LiveGrid(ROOT/'maps/duplex_manual/grid.npz',avoidance=True)
+        path=grid.plan(self.points['M101'],self.points['LOBBY'])
+        self.assertTrue(any(np.allclose(p,WEST_TURN) for p in path))
+        for p,q in zip(path,path[1:]):
+            for x,y,z in np.linspace(p,q,80):
+                if -12.1<x<-6.3:
+                    self.assertGreater(y,4.55)

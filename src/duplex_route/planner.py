@@ -219,7 +219,11 @@ class LiveGrid(Grid):
                 except NoRoute:
                     continue
         elif from_upper == to_upper:
-            return self._floor(field, start, end)
+            # A westbound lobby return crosses the same waiting strip as the
+            # west stair approach. Stay in the aisle until past the strip.
+            turn = (self.avoidance and not from_upper and start[0] > -6.3
+                    and end[0] < WEST_TURN[0] and 2.8 < end[1] < 4.2)
+            return self._floor(field, start, end, via=WEST_TURN if turn else None)
         else:
             for stair in STAIRS:
                 p, q = stair.approach_point(from_upper), stair.approach_point(to_upper)

@@ -3,7 +3,7 @@ import unittest
 
 import numpy as np
 from src.duplex_route.planner import Grid, NoRoute
-from src.duplex_keyboard.control import CMD, KEYS, Control, Input, check_graph, clear
+from src.duplex_keyboard.control import CMD, KEYS, Control, Input, check_graph, clear, stick_axes
 
 
 class World:
@@ -35,6 +35,32 @@ class FlightTests(unittest.TestCase):
         for fine, limit in [(True,.3), (False,1.)]:
             _, v, _ = self.c.tick(.02, Input(1, 1, 1, 0, fine))
             self.assertAlmostEqual(np.linalg.norm(v), limit)
+
+    def test_stick_all_bearings(self):
+        for deg in range(360):
+            a = math.radians(deg)
+            dx, dy = math.sin(a), -math.cos(a)
+            sample = Input.decode([*stick_axes(dx*.55, dy*.55), 0, 0], [0,0,0])
+            _, v, _ = self.c.tick(.02, sample)
+            np.testing.assert_allclose(v, (.5*dx, -.5*dy, 0.), atol=1e-7)
+
+    def test_dead_zone_saturation_and_climb(self):
+        self.assertEqual(stick_axes(.06, -.07), (0.,0.))
+        self.assertEqual(stick_axes(0., .1), (0.,0.))
+        self.assertEqual(stick_axes(3., -4.), (.8, -.6))
+        _, v, _ = self.c.tick(.02, Input(*stick_axes(3., -4.), up=1, fine=True))
+        self.assertAlmostEqual(np.linalg.norm(v), .3)
+        self.assertGreater(v[2], 0)
+        _, v, _ = self.c.tick(.02, Input(*stick_axes(.55, 0.), up=-1))
+        np.testing.assert_allclose(v, (.5, 0., -.45), atol=1e-7)
+
+    def test_axis_validation(self):
+        for index in range(4):
+            for bad in (float('nan'), float('inf'), -1.01, 1.01, *([.3] if index>=2 else [])):
+                sample = [0]*4
+                sample[index] = bad
+                with self.assertRaises(ValueError):
+                    Input.decode(sample, [0,0,0])
 
     def test_no_drift(self):
         self.c.tick(.02, Input(up=1))

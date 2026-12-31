@@ -8,7 +8,7 @@ from python_qt_binding import QtCore as C, QtGui as G, QtWidgets as W
 import rospy
 
 from src.nav_targets.ros1 import read_odom, ODOM
-from .panel import Panel, Qt
+from .panel import Panel, Qt, PAD_X, PAD_Y
 from .scene import CHASE, FPV, ORBIT, MAP
 
 
@@ -30,6 +30,13 @@ def main():
     def key(code, down=True):
         kind = C.QEvent.KeyPress if down else C.QEvent.KeyRelease
         app.sendEvent(p, G.QKeyEvent(kind, code, Qt.NoModifier))
+
+    def mouse(kind, dx=0, dy=0):
+        scale = min(p.width()/1200., p.height()/744.)
+        pos = C.QPointF(p.width()/2+(PAD_X+dx-600)*scale, p.height()/2+(PAD_Y+dy-372)*scale)
+        button = Qt.NoButton if kind == C.QEvent.MouseMove else Qt.LeftButton
+        buttons = Qt.NoButton if kind == C.QEvent.MouseButtonRelease else Qt.LeftButton
+        app.sendEvent(p, G.QMouseEvent(kind, pos, button, buttons, Qt.NoModifier))
 
     def status(expected):
         data = p.last[1]
@@ -114,7 +121,68 @@ def main():
         v = msg.twist.twist.linear
         if math.dist((pose.x, pose.y, pose.z), lost) > .01 or math.hypot(v.x, v.y, v.z) > .01:
             raise RuntimeError('Hover unconfirmed')
-        print(json.dumps(dict(result='PASS', start=start, release=approach, stop=stop, timeout=lost)))
+
+        # V101 faces -Y. Right-forward must move towards -X and -Y.
+        press, move, release = C.QEvent.MouseButtonPress, C.QEvent.MouseMove, C.QEvent.MouseButtonRelease
+        mouse(press)
+        mouse(move, 3, -3)
+        spin(.18)
+        if math.dist(status('hover'), lost) > .01:
+            raise RuntimeError('Joystick center drift')
+        mouse(move, 30, -40)
+        key(Qt.Key_R)
+        key(Qt.Key_D)
+        spin(.55)
+        diagonal = status('flying')
+        dx, dy, dz = [a-b for a,b in zip(diagonal, lost)]
+        if not (dx < -.06 and dy < -.08 and dz > .10 and abs(dx/dy-.75) < .05):
+            raise RuntimeError('Unexpected stick vector or missing climb: %s' % diagonal)
+        mouse(release, -300, -150)
+        spin(.30)
+        climb = status('flying')
+        if math.dist(climb[:2], diagonal[:2]) > .09 or climb[2]-diagonal[2] < .06:
+            raise RuntimeError('Release did not isolate vertical movement')
+        key(Qt.Key_R, False)
+        spin(.26)
+        status('hover')
+        key(Qt.Key_D, False)
+        p.resize(980, 700)
+        key(Qt.Key_3)
+        key(Qt.Key_3, False)
+        orbit = p.orbit
+        mouse(press)
+        mouse(move, -45, 40)
+        key(Qt.Key_F)
+        spin(.38)
+        descent = status('flying')
+        if not (descent[2] < climb[2] and descent[0] > climb[0] and p.orbit == orbit):
+            raise RuntimeError('Stick descent or orbit isolation failed')
+        app.sendEvent(p, G.QFocusEvent(C.QEvent.FocusOut))
+        spin(.30)
+        hold = status('hover')
+        mouse(move, 0, -100)
+        spin(.20)
+        if math.dist(status('hover'), hold) > .01:
+            raise RuntimeError('Stick resumed after focus loss')
+        mouse(release)
+        key(Qt.Key_F, False)
+        mouse(press, 0, 40)
+        key(Qt.Key_Space)
+        spin(.23)
+        key(Qt.Key_Space, False)
+        key(Qt.Key_Return)
+        spin(.20)
+        status('estop')
+        key(Qt.Key_Return, False)
+        mouse(release)
+        spin(.18)
+        key(Qt.Key_Return)
+        spin(.16)
+        key(Qt.Key_Return, False)
+        spin(.25)
+        status('hover')
+        print(json.dumps(dict(result='PASS', start=start, release=approach, stop=stop,
+                              timeout=lost, stick=diagonal, climb=climb, descent=descent, hold=hold)))
     finally:
         p.close()
         rospy.signal_shutdown('check complete')

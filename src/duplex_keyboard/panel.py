@@ -1,4 +1,4 @@
-"""Local Qt keyboard and instrument panel. Never publishes position commands."""
+"""Local Qt joystick, keyboard and instruments. Never publishes position commands."""
 from collections import deque
 import json
 import math
@@ -15,16 +15,17 @@ from std_msgs.msg import String
 from src.duplex_route.planner import Grid
 from src.nav_targets.ros1 import ODOM, read_odom
 from .scene import Renderer, CHASE, FPV, ORBIT, MAP, WIDTH, HEIGHT
-from .control import KEYS, STATUS
+from .control import KEYS, STATUS, stick_axes
 
 Qt = C.Qt
 ACCENT, TEXT, MUTED = '#45e1be', '#eff6fc', '#9eb6cd'
 AMBER, RED = '#ffbf63', '#ff776e'
-NAMES = {'hover': '悬停', 'flying': '飞行中', 'neutral': '请松开按键',
+NAMES = {'hover': '悬停', 'flying': '飞行中', 'neutral': '请松开摇杆和按键',
          'estop': '急停锁定', 'reset': '已复位', 'timeout': '输入超时',
          'blocked': '地图限位', 'height': '高度限位', 'odom': '里程计超时',
          'offline': '等待控制器'}
 PAIRS = ('WS', 'AD', 'RF', 'QE')
+PAD_X, PAD_Y, PAD_R = 1024, 486, 84
 LOOKUP = {ord(k): k for k in 'WASDQERF'}
 LOOKUP.update({Qt.Key_Shift: 'Shift', Qt.Key_Space: 'Space',
                Qt.Key_Return: 'Enter', Qt.Key_Enter: 'Enter'})
@@ -43,6 +44,7 @@ class Panel(W.QWidget):
         self.setFocusPolicy(Qt.StrongFocus)
         self.grid = Grid()
         self.keys = set()
+        self.stick = None
         self.stop_pending = False
         self.last = (0., None)
         self.trail = deque(maxlen=1800)
@@ -75,6 +77,8 @@ class Panel(W.QWidget):
         msg = Joy()
         msg.header.stamp = rospy.Time.now()
         msg.axes = axes(self.keys)
+        if self.stick is not None:
+            msg.axes[:2] = self.stick
         msg.buttons = [int('Shift' in self.keys), int(self.stop_pending or 'Space' in self.keys),
                        int('Enter' in self.keys)]
         self.pub.publish(msg)
@@ -84,7 +88,7 @@ class Panel(W.QWidget):
             self.close()
             return
         if not self.active() or not self.isActiveWindow():
-            self.keys.clear()
+            self.clear_inputs()
         if self.active():
             record = self.last[1]
             if record['locked']:
@@ -107,24 +111,56 @@ class Panel(W.QWidget):
         self.mode = mode
         self.drag = None
 
-    def mousePressEvent(self, event):
+    def clear_inputs(self):
+        self.keys.clear()
+        self.stick = self.drag = None
+
+    def panel_point(self, event):
         scale = min(self.width()/1200., self.height()/744.)
         x = (event.x()-self.width()/2)/scale+600
         y = (event.y()-self.height()/2)/scale+372
+        return x, y
+
+    def move_stick(self, x, y):
+        self.stick = stick_axes((x-PAD_X)/PAD_R, (y-PAD_Y)/PAD_R)
+        self.update()
+
+    def mousePressEvent(self, event):
+        if event.button() != Qt.LeftButton:
+            return
+        x, y = self.panel_point(event)
         if 248 <= x < 848 and 17 <= y < 62:
             self.set_view(int((x-248)//150)+1)
+        elif math.hypot(x-PAD_X, y-PAD_Y) <= PAD_R:
+            if self.active() and not self.last[1]['locked'] and not self.stop_pending:
+                self.keys.difference_update('WASD')
+                self.move_stick(x, y)
+                self.send()
         elif self.mode == ORBIT and 24 <= x < 856 and 88 <= y < 600:
             self.drag = event.pos()
 
     def mouseMoveEvent(self, event):
-        if self.drag is not None and self.mode == ORBIT:
+        if not event.buttons() & Qt.LeftButton:
+            self.end_drag()
+        elif self.stick is not None:
+            # Publish on the 40 ms heartbeat, independent of mouse polling rate.
+            self.move_stick(*self.panel_point(event))
+        elif self.drag is not None and self.mode == ORBIT:
             d = event.pos()-self.drag
             self.drag = event.pos()
             yaw, pitch, radius = self.orbit
             self.orbit = (yaw-d.x()*.009, max(-.9, min(1.35, pitch+d.y()*.007)), radius)
 
     def mouseReleaseEvent(self, event):
+        if event.button() == Qt.LeftButton:
+            self.end_drag()
+
+    def end_drag(self):
         self.drag = None
+        if self.stick is not None:
+            self.stick = None
+            self.send()
+            self.update()
 
     def wheelEvent(self, event):
         if self.mode == ORBIT:
@@ -144,7 +180,9 @@ class Panel(W.QWidget):
             self.zoom = 20 if self.zoom == 40 else 40
         elif e.key() in LOOKUP:
             key = LOOKUP[e.key()]
-            if key == 'Enter' and self.keys - {'Shift'}:
+            if self.stick is not None and key in 'WASD':
+                return
+            if key == 'Enter' and (self.keys - {'Shift'} or self.stick is not None):
                 return
             if key == 'Space':
                 self.stop_pending = True
@@ -156,15 +194,16 @@ class Panel(W.QWidget):
             self.keys.discard(LOOKUP.get(e.key()))
             self.send()
 
-    def focusOutEvent(self, event):
-        self.keys.clear()
-        self.drag = None
-        self.send()
-        super().focusOutEvent(event)
+    def event(self, event):
+        if event.type() in (C.QEvent.FocusOut, C.QEvent.WindowDeactivate,
+                            C.QEvent.UngrabMouse, C.QEvent.Hide) and hasattr(self, 'pub'):
+            self.clear_inputs()
+            self.send()
+        return super().event(event)
 
     def closeEvent(self, event):
         self.timer.stop()
-        self.keys.clear()
+        self.clear_inputs()
         self.send()
         self.odom_sub.unregister()
         self.renderer.close()
@@ -272,7 +311,7 @@ class Panel(W.QWidget):
                     p.drawLine(440,340+sign*6,440,340+sign*16)
             caption = ''
             if not self.active() or time.monotonic()-stamp>1.:
-                caption='画面更新中断，请松开按键'
+                caption='画面中断，请松开摇杆和按键'
             elif actual == FPV and self.mode != FPV:
                 caption='靠近障碍，临时切为机载视角'
             elif self.mode == ORBIT:
@@ -294,31 +333,67 @@ class Panel(W.QWidget):
                 label(px+18,619,130,k,14,MUTED)
                 label(px+18,656,132,v,27,TEXT,True)
         box(872,345,304,373,'#102334')
-        label(892,356,270,'按住移动，松开悬停',16,TEXT,True)
-        rows = [('W','S','前进   /   后退'),('A','D','左移   /   右移'),
-                ('Q','E','左转   /   右转'),('R','F','上升   /   下降'),
-                ('Shift','','精细移动   ×0.3'),('Space','','急停并锁定'),('Enter','','原地复位')]
-        for i,(first,second,desc) in enumerate(rows):
-            top = 405+i*37
-            ink = RED if first == 'Space' else TEXT
-            for j,key in enumerate((first,second)):
-                if not key:
-                    continue
-                wide = 92 if not second else 43
-                left = 892+j*49
-                down = key in self.keys
-                box(left,top,wide,29,ACCENT if down else '#253e53',6)
-                label(left,top-4,wide,key,14,'#081420' if down else ink,True,Qt.AlignCenter)
-            label(1006,top-4,163,desc,15,ink)
+        label(890,352,130,'平面摇杆',16,TEXT,True)
+        forward, left = self.stick if self.stick is not None else axes(self.keys)[:2]
+        strength = math.hypot(forward, left)
+        power = min(1., strength)
+        ink = RED if state == 'estop' else ACCENT
+        desc = f'推量  {power:.0%}' if self.stick is not None or power else '按住左键拖动'
+        label(1008,352,150,desc,14,ink,True,Qt.AlignRight)
+
+        p.save()
+        p.translate(PAD_X, PAD_Y)
+        center = C.QPointF(0,0)
+        p.setPen(G.QPen(G.QColor('#386079'), 1.5))
+        p.setBrush(G.QColor('#091b2a'))
+        p.drawEllipse(center, PAD_R, PAD_R)
+        p.setBrush(Qt.NoBrush)
+        p.setPen(G.QPen(G.QColor('#224156'), 1))
+        p.drawEllipse(center, 45, 45)
+        for i in range(36):
+            p.setPen(G.QPen(G.QColor('#6897a7' if i%9 == 0 else '#355365'), 2))
+            p.drawLine(0, 78, 0, 69 if i%9 == 0 else 74)
+            p.rotate(10)
+        for dx,dy,title in ((0,-56,'前'),(0,56,'后'),(-56,0,'左'),(56,0,'右')):
+            label(dx-14,dy-18,28,title,13,MUTED,False,Qt.AlignCenter)
+        tip = C.QPointF(-left,-forward) * ((PAD_R-18)/max(1.,strength))
+        if power:
+            p.setPen(G.QPen(G.QColor(ink), 4, Qt.SolidLine, Qt.RoundCap))
+            p.drawLine(center, tip)
+        p.setPen(G.QPen(G.QColor(ink), 2))
+        p.setBrush(G.QColor('#214758'))
+        p.drawEllipse(tip, 17, 17)
+        p.setPen(Qt.NoPen)
+        p.setBrush(G.QColor(ink))
+        p.drawEllipse(tip, 7, 7)
+        p.restore()
+
+        def cap(x,y,w,key):
+            down = key in self.keys
+            color = RED if key == 'Space' else TEXT
+            box(x,y,w,25,ACCENT if down else '#253e53',6)
+            label(x,y-6,w,key,13,'#081420' if down else color,True,Qt.AlignCenter)
+
+        for x,key,desc in ((888,'R','上升'), (1116,'F','下降')):
+            cap(x,460,44,key)
+            label(x,484,44,desc,14,TEXT,False,Qt.AlignCenter)
+        for i,(keys,desc) in enumerate((('WASD','平移'), ('QE','转向'),
+                                        (['Shift'],'慢速'), (['Space'],'急停'),
+                                        (['Enter'],'复位'), (['Esc'],'退出'))):
+            x, y = 888+(i%2)*154, 583+(i//2)*32
+            w = 64 if len(keys)==1 else 29 if len(keys)==2 else 21
+            for j,key in enumerate(keys):
+                cap(x+j*(w+3),y,w,key)
+            label(x+(98 if len(keys)==4 else 70),y-6,46,desc,14,RED if i==3 else MUTED)
         if state == 'estop':
-            hint = '松开移动键，再按 Enter 解锁'
+            hint = '松开摇杆与按键，再按 Enter 解锁'
         elif state == 'blocked':
             hint = '净空不足，请退回或转向'
         elif not self.isActiveWindow():
-            hint = '点击窗口后使用键盘'
+            hint = '点击窗口后使用摇杆和键盘'
         else:
-            hint = '限速 1.0 m/s    ·    Esc 退出'
-        label(892,666,268,hint,15,color)
+            hint = '向上推为机头方向  ·  松手回中'
+        label(880,676,288,hint,14,color,False,Qt.AlignCenter)
         p.end()
 
 

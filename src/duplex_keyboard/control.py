@@ -1,4 +1,4 @@
-"""Keyboard control for Perfect Drone only. No ROS, GUI or wall clock here."""
+"""Manual control for Perfect Drone only. No ROS, GUI or wall clock here."""
 from dataclasses import dataclass
 import math
 
@@ -11,6 +11,16 @@ STATUS = '/duplex_keyboard/status'
 MAX_SPEED, CLIMB, ROTATION = 1.0, .45, math.pi / 3
 LOW, HIGH = .50, 6.40
 TIMEOUT = .25
+DEAD_ZONE = .10
+
+
+def stick_axes(dx, dy):
+    """Screen displacement in pad radii -> forward, left in body axes."""
+    radius = math.hypot(dx, dy)
+    if radius <= DEAD_ZONE:
+        return 0., 0.
+    strength = (min(radius, 1.) - DEAD_ZONE) / (1. - DEAD_ZONE)
+    return -dy / radius * strength, -dx / radius * strength
 
 
 def check_graph(state, planner_enabled, own=None):
@@ -30,8 +40,8 @@ def check_graph(state, planner_enabled, own=None):
 
 @dataclass(frozen=True)
 class Input:
-    forward: int = 0
-    left: int = 0
+    forward: float = 0.
+    left: float = 0.
     up: int = 0
     turn: int = 0
     fine: bool = False
@@ -45,7 +55,8 @@ class Input:
     @classmethod
     def decode(cls, axes, buttons):
         if (len(axes) != 4 or len(buttons) != 3
-                or any(v not in (-1, 0, 1) for v in axes)
+                or any(not -1 <= v <= 1 for v in axes[:2])
+                or any(v not in (-1, 0, 1) for v in axes[2:])
                 or any(v not in (0, 1) for v in buttons)):
             raise ValueError('Malformed keyboard sample')
         return cls(*axes, *map(bool, buttons))

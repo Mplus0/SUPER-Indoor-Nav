@@ -31,7 +31,7 @@ ROG-Map 的局部滑窗会移除远处信息。探索节点需独立维护全局
 | `/planning/pos_cmd` | quadrotor_msgs/PositionCommand | SUPER → Perfect Drone |
 | `/debug/ground_truth` | sensor_msgs/PointCloud2 | 真值仅限调试，正式探索禁用 |
 
-手动模式需要后续实现输入限幅、失联悬停和控制权切换。使用 `planner:=false` 单独启动仿真器后，手动节点才可发位置指令。自动模式只通过 `/goal` 发送子目标，避免多个命令源竞争。二楼目标需使用三维坐标，RViz 的二维目标工具通常会发 Z = 0。
+[键盘手动模式](../src/duplex_keyboard/README.md)提供输入限幅、失联悬停、急停锁定及原地复位。使用 `planner:=false` 单独启动仿真器后，手动节点才可发位置指令。自动模式只通过 `/goal` 发送子目标，避免多个命令源竞争。二楼目标需使用三维坐标，RViz 的二维目标工具通常会发 Z = 0。
 
 ## 里程碑及建议验收线
 

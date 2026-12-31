@@ -1,5 +1,7 @@
 # 致艺楼双层仿真 · 集成分支验收
 
+> 2026-12-31 更新。当前交付与量化结果见[联合验收](benchmark.md)。下文保留分模块验收的历史范围和阶段记录。当前已采用模拟 GPS、FAST-LIO2 与已建图重定位，双层无先验自主探索退出本次范围，沿用预设楼梯。
+
 2026-12-30，`integration/duplex` 从 `main@ce12cc5` 建立，依次合入 `feat/nav-targets@18370af`、`feat/duplex-avoidance@88f3387` 和 `feat/liangxuan-entry@1fb4f79`。分工以[团队交接](handover.md)为准。当前各场景分别验收，前广场入厅与探索接管使用同一次仿真与同一份录包。
 
 ## GPS、FAST-LIO2 与重定位联测

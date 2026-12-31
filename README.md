@@ -1,8 +1,12 @@
-# SUPER Indoor Nav · 致艺楼未知环境探索与导航
+# SUPER Indoor Nav · 致艺楼室内外无人机导航
 
 在深圳大学致艺楼的三维仿真场景中，验证无人机从局部激光观测建图、选择探索目标、跨房间及跨楼层导航的能力。团队统一使用 **Ubuntu 20.04 + ROS 1 Noetic + Docker Compose**，仿真、建图与规划基于 MARSIM、ROG-Map 和 SUPER。
 
-**[集成分支验收及复现](docs/acceptance-duplex.md)** · [建图与导航历史记录](docs/duplex_acceptance.md) · [团队开工交接与统一分镜](docs/handover.md) · [自定义出生点、航向、膨胀与限速](docs/docker.md#自定义出生点与规划参数)
+**[联合验收与一键复测](docs/benchmark.md)** · [报告数据工作簿](docs/duplex-evidence/system-20261231/duplex.xlsx) · [逐航段 CSV](docs/duplex-evidence/system-20261231/flights.csv)
+
+本次交付以已建三态地图和预设楼梯为基础，实现模拟 GPS 与 FAST-LIO2 切换、全局重定位、漂移校正、房名选点和一楼走廊多人避让。直接启动 `nav` 使用理想里程计。复现报告时请使用[融合模式](docs/localization.md)和 `./scripts/benchmark.sh`，不要同时启动常驻仿真。
+
+[分模块历史验收](docs/acceptance-duplex.md) · [建图与导航历史记录](docs/duplex_acceptance.md) · [团队开工交接与统一分镜](docs/handover.md) · [自定义出生点、航向、膨胀与限速](docs/docker.md#自定义出生点与规划参数)
 
 ## 首次运行
 
@@ -84,7 +88,7 @@ python3 -B src/dynamic_obstacle_demo/audit_live.py
 ## 任务边界
 
 - **当前阶段**已验证双层引导建图、地图重载、已建图跨房间与跨层导航、入厅交接和指定走廊的多人让行、等待与恢复。默认 Perfect Drone 使用理想跟踪与仿真真值里程计。可选融合定位单独评估误差。
-- **下一阶段**扩展动态行人验证范围，继续验证室内外连续穿行。
+- **范围**双层无先验自主探索不在本次验收内。室外台阶与前广场使用人工图，融合模式的仿真真值只供传感器模拟、回波渲染及离线评估使用。
 - **实验约束**完整 PCD 仅供仿真器和离线评估使用。探索节点不得订阅全图、读取门表或采用参考路线作为先验。参考环线只用于几何验收和对照实验。
 
 ## 仓库约定

@@ -1,0 +1,21 @@
+<launch>
+  <!-- Shadow outputs only. Never start simulation truth input by default. -->
+  <arg name="config" default="$(find gps_handoff)/config/trial.yaml"/>
+  <arg name="lio" default="/gps_handoff/in/lio_odom"/>
+  <arg name="cloud" default="/gps_handoff/in/lio_cloud"/>
+  <arg name="fix" default="/gps_handoff/in/fix"/>
+  <arg name="simulate" default="false"/>
+  <arg name="reference" default="/gps_handoff/test/reference"/>
+  <group ns="gps_handoff">
+    <rosparam command="load" file="$(arg config)"/>
+    <node if="$(arg simulate)" pkg="gps_handoff" type="sim_fix.py" name="sim_fix" required="true">
+      <remap from="reference" to="$(arg reference)"/>
+      <remap from="fix" to="$(arg fix)"/>
+    </node>
+    <node pkg="gps_handoff" type="fuse.py" name="fusion" required="true" output="screen">
+      <remap from="lio" to="$(arg lio)"/>
+      <remap from="cloud" to="$(arg cloud)"/>
+      <remap from="fix" to="$(arg fix)"/>
+    </node>
+  </group>
+</launch>

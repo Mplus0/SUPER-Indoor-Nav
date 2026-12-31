@@ -97,7 +97,10 @@ def trajectory(path, begin, end):
 
 
 def clearance(points, poses, radius):
-    tree = cKDTree(points, balanced_tree=False, leafsize=48)
+    return path_clearance(cKDTree(points, balanced_tree=False, leafsize=48), poses, radius)
+
+
+def path_clearance(tree, poses, radius):
     delta = np.diff(poses,axis=0)
     lengths = np.linalg.norm(delta,axis=1)
     count = np.maximum(1,np.ceil(lengths/.02).astype(int))

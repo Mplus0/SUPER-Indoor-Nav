@@ -6,6 +6,13 @@ export COMPOSE_FILE=${COMPOSE_FILE:-compose.yaml:compose.localization.yaml}
 export MAX_VEL=1.0 LIO_MAP=manual MARSIM_MATCH_VOXEL=1 INFLATION_STEP=3
 suite=${1:-matrix}
 run=${2:-$(date -u +%Y%m%dT%H%M%SZ)}
+if [[ $suite == all ]]; then
+    "$0" matrix "$run"
+    for id in clear people rejoin recovery exterior joint; do
+        "$0" "$id" "$run"
+    done
+    exit
+fi
 if [[ $suite == matrix ]]; then
     for repeat in 1 2 3; do
         for id in {01..10}; do
@@ -14,13 +21,14 @@ if [[ $suite == matrix ]]; then
     done
     exit
 fi
-[[ $suite =~ ^(0[1-9]|10|joint|people|clear|exterior|recovery)$ && $run =~ ^[a-zA-Z0-9_-]+$ ]] ||
-    { echo 'Usage: scripts/benchmark.sh matrix|01..10|joint|people|clear|exterior|recovery [run_id]'; exit 2; }
+[[ $suite =~ ^(0[1-9]|10|joint|people|rejoin|clear|exterior|recovery)$ && $run =~ ^[a-zA-Z0-9_-]+$ ]] ||
+    { echo 'Usage: scripts/benchmark.sh all|matrix|01..10|joint|people|rejoin|clear|exterior|recovery [run_id]'; exit 2; }
 folder="$PWD/outputs/benchmark/$run-$suite"
 mkdir -p outputs/benchmark
 mkdir "$folder"
 # Container uid can differ from the owner of the checkout.
 chmod 1777 "$folder"
+trap 'chmod 755 "$folder"' EXIT
 git rev-parse HEAD > "$folder/revision"
 git diff HEAD -- src docker scripts compose*.yaml | sha256sum >> "$folder/revision"
 cat third_party/SUPER/REVISION docker/maps.sha256 >> "$folder/revision"

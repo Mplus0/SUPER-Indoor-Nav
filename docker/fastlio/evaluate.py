@@ -15,7 +15,7 @@ from duplex_truth import truth as scene_cloud
 from evaluate_duplex import clearance
 
 
-def evaluate(bag_path):
+def read_flight(bag_path):
     streams = {"/evaluation/truth": [], "/lidar_slam/odom": [], "/fastlio/odom": []}
     reports = []
     fixes = 0
@@ -50,6 +50,11 @@ def evaluate(bag_path):
     raw_error = np.linalg.norm(baseline - reference[:, :3], axis=1)
     error = np.linalg.norm(est[:, 1:4] - reference[:, :3], axis=1)
     yaw_error = np.abs(np.degrees(np.angle(np.exp(1j * (est[:, 4] - reference[:, 3])))))
+    return truth, t, est, raw_error, error, yaw_error, reports, fixes
+
+
+def evaluate(bag_path):
+    truth, t, est, raw_error, error, yaw_error, reports, fixes = read_flight(bag_path)
     # Evaluate clearance against the full-rate simulated trajectory, not estimated poses.
     positions = truth[(truth[:, 0] >= t[0]) & (truth[:, 0] <= t[-1]), 1:4]
     cloud, digest = scene_cloud()

@@ -16,6 +16,25 @@ def validate_line(task, y):
     return (x,y,z)
 
 
+def resume_past_screen(task, y):
+    """Validate a single leading guide before the ordinary route to the target."""
+    start=(task.pose.x,task.pose.y,task.pose.z)
+    end=(task.target.x,task.target.y,task.target.z)
+    via=(start[0]+1.65,y,start[2])
+    if not (-17.5<start[0] and via[0]<-6.3 and end[0]>via[0]+.3
+            and 3.5<=y<=6.35 and abs(y-start[1])<.65 and 1.<=start[2]<=1.9):
+        raise ValueError('outside screen approach')
+    grid=task.grid
+    for q in np.linspace(start,via,130):
+        if grid.clearance[tuple(grid.endpoint(q))]<.59:
+            raise ValueError('unsafe guide segment')
+    blocked=task.obstacles() if task.replans else None
+    def route():
+        return np.vstack((start,grid.plan(via,end,blocked)))
+    task.job=task.worker.submit(route)
+    task.state='planning'
+
+
 class Holds:
     def __init__(self):
         self.owner = None
@@ -37,7 +56,10 @@ class Holds:
                 not 0<=now-request.scan_stamp<=.40):
             raise ValueError('not a current guarded hover')
         if action=='resume':
-            task.command('resume')
+            if request.hold_y:
+                resume_past_screen(task,request.hold_y)
+            else:
+                task.command('resume')
             self.owner=None
         elif action=='aside':
             point=validate_line(task,request.hold_y)

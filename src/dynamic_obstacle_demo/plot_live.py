@@ -20,7 +20,7 @@ fig,axes=plt.subplots(3,2,figsize=(13,8.1),gridspec_kw={'height_ratios':[2,1,1]}
 fig.subplots_adjust(left=.069,right=.98,top=.82,bottom=.10,hspace=.54,wspace=.18)
 fig.text(.06,.932,'走廊多人避障   /   悬停与恢复导航',fontsize=20,weight='bold')
 fig.text(.06,.885,'蓝线为无人机实测航迹与速度，橙线为模拟行人位置与最近人机净距。浅色背景标出确认悬停的时段。',fontsize=11)
-for j,(case,title) in enumerate([('yield3','三人主动让路  ·  中线起飞'),('parallel3','三人并排直行  ·  侧边起飞')]):
+for j,(case,title) in enumerate([('yield3','三人主动让路  ·  中线起飞'),('center3','三人并排直行  ·  中线起飞后侧移')]):
     paths=sorted(base.glob(case+'-*/metrics.json'),reverse=True)
     path=next(f for f in paths if json.loads(f.read_text())['passed'])
     r=json.loads(path.read_text())
@@ -35,7 +35,7 @@ for j,(case,title) in enumerate([('yield3','三人主动让路  ·  中线起飞
     drone=np.array([np.interp(times,odom[:,0],u) for u in [x,y]]).T
     gap=np.linalg.norm(drone[:,None,:]-people,axis=2).min(axis=1)-.50
     paused=np.array([s['state']=='paused' for s in data['status']])
-    pos=data['status'][int(np.argmax(paused))]['pose']
+    pos=data['status'][np.where(paused)[0][-1]]['pose']
     for ax in a,b,c:
         ax.spines[['top','right']].set_visible(False)
         ax.spines[['bottom','left']].set_color('#cedbe3')
@@ -45,14 +45,15 @@ for j,(case,title) in enumerate([('yield3','三人主动让路  ·  中线起飞
     a.plot(x,y,color=blue,lw=3)
     a.scatter([x[0],x[-1]],[y[0],y[-1]],color=[blue,green],s=45,zorder=4)
     a.scatter(pos['x'],pos['y'],color=green,marker='s',s=58,zorder=5)
-    a.text(pos['x']-.48,pos['y']+.42,'悬停 %.2f s'%r['wait_s'],color=green,weight='bold')
+    a.text(pos['x']-1.48,pos['y']+.42,'累计悬停 %.2f s'%r['wait_s'],color=green,weight='bold')
     for track in people.transpose(1,0,2):
         a.plot(*track.T,lw=1.8,color=orange,alpha=.8)
         a.scatter(*track[0],color=orange,marker='o',facecolors='none')
         a.scatter(*track[-1],color=orange,marker='s')
     a.set(xlim=(-17.6,-7),ylim=(2.6,7.1),ylabel='Y (m)',xlabel='X (m)')
     for ax in b,c:
-        ax.axvspan(t[paused][0],t[paused][-1],color='#daefe7')
+        for idx in np.split(np.where(paused)[0],np.where(np.diff(np.where(paused)[0])>1)[0]+1):
+            ax.axvspan(t[idx[0]],t[idx[-1]],color='#daefe7')
         ax.set_xlim(0,t[-1]+.25)
     b.plot(t,speed,color=blue,lw=2)
     b.set(ylabel='速度 (m/s)',ylim=(-.08,1.25))

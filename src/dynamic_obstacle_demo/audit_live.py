@@ -10,6 +10,12 @@ from scenario import END, MARGIN, PERSON_RADIUS, UAV_RADIUS
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def continuous_actors(rows, start, end):
+    """Require coverage from triggering to termination, not just the final pose."""
+    return bool(len(rows)>=2 and 0<=rows[0][0]-start<=.4 and rows[-1][0]>=end-.4
+                and all(0<b[0]-a[0]<=.4 for a,b in zip(rows,rows[1:])))
+
+
 def evaluate(folder, tree, digest):
     data = json.loads((folder/'trial.json').read_text())
     case, start, trigger = data['case'], data['start'], data['trigger']
@@ -52,18 +58,24 @@ def evaluate(folder, tree, digest):
     decisions = data['decisions']
     actions = [s['action'] for s in decisions if 'action' in s]
     releases = []
+    release_frames=[]
+    frames=0
     clear_start = None
     for signal in decisions:
         if signal.get('valid') and not signal['blocked'] and signal['state']=='paused':
+            frames+=1
             if clear_start is None:
                 clear_start = signal['stamp']
         else:
+            frames=0
             clear_start = None
         if signal.get('action')=='resume':
+            release_frames.append(frames)
             releases.append(round(signal['stamp']-clear_start,3) if clear_start is not None else 0.)
     if case!='control':
         checks['guard']=bool(decisions and not any(s.get('fault') for s in decisions)
-            and decisions[-1]['stamp']>=last['stamp']-.4
+            and decisions[0]['stamp']<=start+.4 and decisions[-1]['stamp']>=last['stamp']-.4
+            and all(b['stamp']>a['stamp'] for a,b in zip(decisions,decisions[1:]))
             and max(np.diff([s['stamp'] for s in decisions]),default=1.)<=.40)
     if case=='clear':
         checks['uninterrupted']=not actions and not held
@@ -74,7 +86,7 @@ def evaluate(folder, tree, digest):
         q = p[t>=trigger]
         centers = np.asarray([people(case,s-trigger) for s in stamps])
         observed = data['actors']
-        checks['replay']=bool(observed and observed[-1][0]>=last['stamp']-.4
+        checks['replay']=bool(continuous_actors(observed,trigger,last['stamp'])
             and all(np.allclose(row[1:],people(case,row[0]-trigger),atol=.001) for row in observed))
         for j in range(centers.shape[1]):
             gap = np.linalg.norm(q[:,:2]-centers[:,j,:],axis=1)-UAV_RADIUS-PERSON_RADIUS
@@ -82,7 +94,7 @@ def evaluate(folder, tree, digest):
             actors.append(summarize(stamps-start,gap,motion))
         checks['pedestrian']=min(a['linear_segment_lower_bound_m'] for a in actors)>=MARGIN
         checks['detected']=any(len(d.get('tracks',[]))>=centers.shape[1] for d in decisions)
-        checks['release']=all(length>=1.35 for length in releases)
+        checks['release']=all(length>=1.35 for length in releases) and all(n>=6 for n in release_frames)
         checks['actions']=actions==(['pause'] if case=='block3' else ['pause','resume'])
         if case in ('center2','center3','slow3','brisk2'):
             checks['actions']=actions==['pause','aside','resume']
@@ -98,7 +110,7 @@ def evaluate(folder, tree, digest):
             checks['result']=last['state']=='paused' and wait>=8.
     return dict(case=case,map_sha256=digest,passed=all(checks.values()),checks=checks,
                 events=changes,actions=actions,wait_s=round(wait,3),final_state=last['state'],
-                clear_before_resume_s=releases, task_id=last['task_id'],target=last['target'],
+                clear_before_resume_s=releases, clear_frames=release_frames, task_id=last['task_id'],target=last['target'],
                 grid_sha256=last['grid_sha256'], peak_tracks=max((len(d.get('tracks',[])) for d in decisions),default=0),
                 initial_xyz=p[0].tolist(), final_xyz=p[-1].tolist(),
                 error_m=round(last['error_m'],4),static=static,actors=actors)

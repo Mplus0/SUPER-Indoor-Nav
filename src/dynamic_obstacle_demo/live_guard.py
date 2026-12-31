@@ -66,6 +66,15 @@ def risk(points, position, target, speed, tracks, lateral):
     # an infinite extension of the forward lane. Keep moving tracks longer.
     rx,ry=x[roi]-px,y[roi]-py
     lane = conflict(x[roi],y[roi],.96) & ((rx*ux+ry*uy>=0) | (rx*rx+ry*ry<.82**2))
+    # A vertical planar wall can extend above the pedestrian model. Use a
+    # separate 0.82 m body-centre clearance for such surfaces, never omit
+    # them from the independent swept-volume test or the SUPER input.
+    if np.count_nonzero(lane)>=3:
+        for column in np.unique(x[roi][lane].round(2))[:20]:
+            plane=(abs(x-column)<.006)&(abs(y-py)<2.5)
+            if (np.count_nonzero(plane & (z>1.9))>=6 and
+                    np.count_nonzero(plane & (z<.9))>=6):
+                lane &= (abs(x[roi]-column)>=.006) | (abs(ry*ux-rx*uy)<.82)
     blocked = np.count_nonzero(lane)>=3
     for (a,b,vx),vy in zip(tracks,lateral):
         for dt in (0.,.45,.9,1.35):
@@ -107,6 +116,45 @@ def refuge(points, pose, tracks, elapsed):
         if np.count_nonzero(visible)<10:
             continue
         return float(q)
+    return None
+
+
+def corner_lane(points, pose, target):
+    """After yielding, keep a clear line past a tall transverse screen.
+
+    Only suggest a guide for an eastbound task with room to continue beyond
+    the screen. The service checks the chord against the loaded map as well.
+    """
+    px,py,pz=pose
+    if target[0]-px<2.8:
+        return None
+    x,y,z=points.T
+    # Exclude the far longitudinal walls. A few returns at the same X
+    # on the opposite wall would otherwise span the entire opening.
+    ahead=(x>px+.25)&(x<px+1.75)&(abs(y-py)<2.7)&(y>3.0)&(y<6.98)
+    body=ahead & (z>.3)&(z<1.65)
+    cols,counts=np.unique(np.round(x[body],2),return_counts=True)
+    for col in cols[counts>=16]:
+        plane=ahead & (abs(x-col)<.006)
+        if np.count_nonzero(plane & (z>1.9))<6:
+            continue
+        edge=y[body & plane]
+        if np.ptp(edge)<.55:
+            continue
+        lo,hi=edge.min(),edge.max()
+        if hi<py and .8<py-hi<1.65:
+            guide=np.clip(py,hi+1.08,hi+1.24)
+        elif lo>py and .8<lo-py<1.65:
+            guide=np.clip(py,lo-1.24,lo-1.08)
+        else:
+            continue
+        if not (3.5<=guide<=6.35 and abs(guide-py)<.65):
+            continue
+        delta=np.array([1.65,guide-py,0.])
+        near=points[(abs(x-px-1.2)<2.2)&(abs(y-py)<1.7)&(abs(z-pz)<.83)]-pose
+        u=np.clip(near.dot(delta)/delta.dot(delta),0.,1.)
+        if not np.any(np.linalg.norm(near-u[:,None]*delta,axis=1)<.83):
+            return float(guide)
     return None
 
 
@@ -181,6 +229,10 @@ def main():
                 destination=refuge(points,p,tracks,stamp-paused_at)
                 if destination is not None:
                     action='aside'
+            if service and action=='resume':
+                destination=corner_lane(points,p,target)
+                if destination is not None:
+                    row['guide_y']=destination
             if action:
                 before = nav.get_status()
                 if before['task_id']==task and before['state']==state:

@@ -45,6 +45,7 @@
   "wait_s": 1.51,
   "final_state": "arrived",
   "clear_before_resume_s": [],
+  "clear_frames": [],
   "task_id": 1,
   "target": {
     "x": -8.0,

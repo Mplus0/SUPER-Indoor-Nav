@@ -57,6 +57,9 @@
   "clear_before_resume_s": [
     1.435
   ],
+  "clear_frames": [
+    6
+  ],
   "task_id": 1,
   "target": {
     "x": -8.0,

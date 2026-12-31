@@ -1,0 +1,15 @@
+<launch>
+  <param name="/use_sim_time" value="true"/>
+  <node pkg="duplex_lio" type="lio_sensors" name="lio_sensors" required="true" output="log">
+    <param name="config_path" value="$(env NAV_RUN)/sim.yaml"/>
+  </node>
+  <group>
+    <remap from="/cloud_registered" to="/fastlio/cloud_init"/>
+    <remap from="/Odometry" to="/fastlio/odom"/>
+    <include file="$(find fast_lio)/launch/mapping_marsim.launch">
+      <arg name="rviz" value="false"/>
+    </include>
+  </group>
+  <param name="/pcd_save/pcd_save_en" value="false"/>
+  <param name="/publish/scan_bodyframe_pub_en" value="false"/>
+</launch>

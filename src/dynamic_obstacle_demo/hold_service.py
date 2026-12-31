@@ -4,16 +4,23 @@ import math
 import numpy as np
 
 
-def validate_line(task, y):
+RETREAT = .50
+
+
+def validate_line(task, y, back=False):
     x, old, z = task.pose.x, task.pose.y, task.pose.z
     if not (-17.4<x<-6.4 and 2.85<old<6.95 and 2.85<y<6.95 and
             1.0<=z<=1.9 and .3<=abs(y-old)<=2.8):
         raise ValueError('outside lateral workspace')
-    for q in np.linspace(old,y,1+math.ceil(abs(y-old)/.04)):
-        index = task.grid.endpoint((x,q,z))
+    start=(x,old,z)
+    end=(x-RETREAT if back else x,y,z)
+    if end[0]<=-17.4:
+        raise ValueError('outside rear workspace')
+    for q in np.linspace(start,end,1+math.ceil(math.dist(start,end)/.04)):
+        index = task.grid.endpoint(tuple(q))
         if task.grid.clearance[tuple(index)]<.59:
             raise ValueError('unknown or narrow lateral segment')
-    return (x,y,z)
+    return end
 
 
 def resume_past_screen(task, y):
@@ -61,8 +68,8 @@ class Holds:
             else:
                 task.command('resume')
             self.owner=None
-        elif action=='aside':
-            point=validate_line(task,request.hold_y)
+        elif action in ('aside','aside_back'):
+            point=validate_line(task,request.hold_y,back=action=='aside_back')
             task.send(point,task.pose.yaw)
             task.state='pausing'
         else:

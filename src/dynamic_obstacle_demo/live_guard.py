@@ -10,6 +10,7 @@ from headon import sample_plan, PLAN
 from perception import xyz_view
 from predict import Predictor
 from spatial_guard import check_scan
+from hold_service import RETREAT
 
 CLEAR_SECONDS = 1.35
 MAX_AGE = .40
@@ -117,6 +118,45 @@ def refuge(points, pose, tracks, elapsed):
             continue
         return float(q)
     return None
+
+
+def retreat_needed(pose, tracks, lateral):
+    """Time to the longitudinal buffer, assuming locally constant velocity.
+
+    Estimate only while the stream is coming straight on. This is a trigger,
+    not a certificate for the path SUPER will actually execute.
+    """
+    if not tracks or len(lateral)!=len(tracks):
+        return False
+    x,y,_=pose
+    if any(abs(vy)>.10 for vy in lateral):
+        return False
+    times=[(a-x-1.15)/(-vx) for a,b,vx in tracks
+           if 0<a-x<6. and vx<-.35 and abs(b-y)<1.5]
+    return bool(times and min(times)<4.2)
+
+
+def retreat_clear(points, pose, hold_y):
+    """Check the diagonal, including rear returns outside the frontal ROI."""
+    x,y,z=pose
+    if x-RETREAT<=-17.4:
+        return False
+    delta=np.array([-RETREAT,hold_y-y,0.])
+    length=np.linalg.norm(delta)
+    near=points[(abs(points[:,0]-x)<RETREAT+.84)&
+                (abs(points[:,2]-z)<.84)]-pose
+    along=near.dot(delta)/length
+    off2=(near**2).sum(axis=1)-along**2
+    dist2=off2+(along-np.clip(along,0,length))**2
+    if np.any(dist2<.83**2):
+        return False
+    # Test where the beams cross the destination plane, not where they
+    # hit a far wall. Keep all returns for this test, even beyond the box.
+    rays=points-pose
+    reach=rays.dot(delta)/length
+    beyond=reach>length+.70
+    projected=rays[beyond]*(length/reach[beyond,None])
+    return np.count_nonzero(np.linalg.norm(projected-delta,axis=1)<.30)>=10
 
 
 def corner_lane(points, pose, target):
@@ -229,6 +269,10 @@ def main():
                 destination=refuge(points,p,tracks,stamp-paused_at)
                 if destination is not None:
                     action='aside'
+                    if (state=='paused' and target[0]>p[0] and
+                            retreat_needed(p,tracks,predictor.lateral) and
+                            retreat_clear(points,p,destination)):
+                        row['requested_back_m']=RETREAT
             if service and action=='resume':
                 destination=corner_lane(points,p,target)
                 if destination is not None:
@@ -238,7 +282,8 @@ def main():
                 if before['task_id']==task and before['state']==state:
                     try:
                         if service:
-                            resp=service(task,action,destination or 0.,stamp)
+                            command='aside_back' if 'requested_back_m' in row else action
+                            resp=service(task,command,destination or 0.,stamp)
                             reply=json.loads(resp.message)
                             if not resp.success:
                                 raise ValueError(reply['rejected'])
@@ -249,6 +294,7 @@ def main():
                         elif action=='aside':
                             shifted=True
                             row['hold_y']=destination
+                            row['back_m']=row.get('requested_back_m',0.)
                         gate.accepted(action,task,reply)
                         row.update(action=action)
                         print(stamp,action,task,p,flush=True)

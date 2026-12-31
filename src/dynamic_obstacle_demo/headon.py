@@ -14,7 +14,7 @@ LAYOUTS = dict(clear=(),one=WALKERS[:1],two=WALKERS[:2],three=WALKERS,
                sidestep=PARALLEL[:2],pause=PARALLEL[:2])
 LAYOUTS.update(LAYOUT)
 LAYOUTS['corner_pair']=((-13.65,3.32,.86),(-12.55,3.32,.86))
-LAYOUTS.update(center2=PARALLEL[:2],center3=PARALLEL,
+LAYOUTS.update(center2=PARALLEL[:2],center3=PARALLEL,surge3=PARALLEL,
                slow3=tuple((x,y,.45) for x,y,_ in PARALLEL),
                brisk2=tuple((x,y,.65) for x,y,_ in PARALLEL[:2]))
 YIELD_CASES = ('room3','yield2','yield3','block3','reblock')
@@ -45,6 +45,12 @@ def people(mode,elapsed,noticed=None):
                  y+(3.48-y)*shift)
                 for (x,y,speed),dx in zip(LAYOUTS[mode],(0.,-.95,.95))]
     result=[(max(-17.2,x-speed*elapsed),y) for x,y,speed in LAYOUTS[mode]]
+    if mode=='surge3':
+        # The walker nearest the refuge speeds up from .55 to .70 m/s,
+        # then slows back down. Only the sensor process knows the timing.
+        x,y=result[1]
+        extra=.15*min(1.6,max(0.,elapsed-3.4))
+        result[1]=(max(-17.2,x-extra),y)
     if mode=='sidestep':
         # Move away from the original lane, towards the other walker.
         x,y=result[0]
@@ -56,6 +62,8 @@ def people(mode,elapsed,noticed=None):
 
 
 def speed_bound(mode,j):
+    if mode=='surge3' and j==1:
+        return .70
     if mode in YIELD_CASES:
         return 1.40
     if mode in REACTIVE:

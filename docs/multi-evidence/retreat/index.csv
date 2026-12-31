@@ -1,0 +1,14 @@
+﻿trial,stage,passed,state,wait_s,back_m,person_sample_m,person_lower_m,static_lower_m,error_m,issues
+center3-1798687799318356200,baseline,True,arrived,2.57,0,0.515,0.5072,0.632,0.0707,
+center3-1798670952440054900,baseline,True,arrived,3.09,0,0.63,0.6273,0.6555,0.0707,
+center3-1798689080187753500,endpoint,True,arrived,2.77,0,0.63,0.6273,0.6499,0.0707,
+center3-1798689169542947400,endpoint,True,arrived,2.96,0,0.63,0.6273,0.6562,0.0707,
+center3-1798689262816077300,yaw,True,arrived,2.74,0,0.63,0.6273,0.6585,0.0707,
+surge3-1798689345857275100,yaw,False,pausing,0.2,0,0.4639,0.4559,1.1147,6.1814,result guard hover pedestrian actions lateral
+block3-1798689383842580100,yaw,True,paused,8.0,0,1.9689,1.9619,1.1147,6.0502,
+center3-1798689467436639600,projected,True,arrived,4.03,0.5,0.63,0.6273,0.7349,0.0707,
+surge3-1798689559349340900,projected,True,arrived,2.93,0.5,0.63,0.6265,0.6908,0.0707,
+center3-1798689646768600300,projected,True,arrived,3.81,0.5,0.63,0.6273,0.7277,0.0707,
+block3-1798689777809312400,projected,True,paused,8.01,0,1.9689,1.9619,1.1147,6.0502,
+reblock-1798689825681495300,projected,True,arrived,10.31,0,1.5894,1.5791,1.1147,0.0707,
+surge3-1798689739012000000,baseline,False,pausing,0.06,0,0.4495,0.4415,1.1147,6.2134,result guard hover pedestrian actions lateral

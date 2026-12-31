@@ -96,7 +96,7 @@ def evaluate(folder, tree, digest):
         checks['detected']=any(len(d.get('tracks',[]))>=centers.shape[1] for d in decisions)
         checks['release']=all(length>=1.35 for length in releases) and all(n>=6 for n in release_frames)
         checks['actions']=actions==(['pause'] if case=='block3' else ['pause','resume'])
-        if case in ('center2','center3','slow3','brisk2'):
+        if case in ('center2','center3','surge3','slow3','brisk2'):
             checks['actions']=actions==['pause','aside','resume']
             checks['lateral']=bool(abs(p[0,1]-5.5)<.1 and any(
                 abs(s['pose']['y']-5.5)>1.2 for s in held))
@@ -108,7 +108,21 @@ def evaluate(folder, tree, digest):
             checks['reblocked']=edges[-4:]==[True,False,True,False]
         if case=='block3':
             checks['result']=last['state']=='paused' and wait>=8.
-    return dict(case=case,map_sha256=digest,passed=all(checks.values()),checks=checks,
+    retreats=[s for s in decisions if s.get('action')=='aside' and s.get('back_m')]
+    extra={}
+    if retreats:
+        start_shift=retreats[0]['stamp']
+        anchor=min(states,key=lambda s:abs(s['stamp']-start_shift))
+        end_shift=next((s['stamp'] for s in decisions if s.get('action')=='resume'
+                        and s['stamp']>start_shift),float('inf'))
+        offsets=[anchor['pose']['x']-s['pose']['x'] for s in held
+                 if start_shift<s['stamp']<end_shift and
+                 abs(s['pose']['y']-retreats[0]['hold_y'])<=.25]
+        measured=max(offsets,default=0.)
+        checks['retreat']=bool(len(retreats)==1 and retreats[0]['state']=='paused'
+                               and abs(measured-retreats[0]['back_m'])<=.20)
+        extra=dict(requested_back_m=retreats[0]['back_m'],measured_back_m=round(measured,4))
+    return dict(case=case,map_sha256=digest,passed=all(checks.values()),checks=checks,**extra,
                 events=changes,actions=actions,wait_s=round(wait,3),final_state=last['state'],
                 clear_before_resume_s=releases, clear_frames=release_frames, task_id=last['task_id'],target=last['target'],
                 grid_sha256=last['grid_sha256'], peak_tracks=max((len(d.get('tracks',[])) for d in decisions),default=0),

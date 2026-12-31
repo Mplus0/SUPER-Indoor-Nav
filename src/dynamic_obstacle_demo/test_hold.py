@@ -17,6 +17,74 @@ class WaitingPoint(unittest.TestCase):
         self.task.state='paused'
         self.req.action='aside'
 
+    def test_time_to_buffer(self):
+        from live_guard import retreat_needed
+        pose=(-14.,5.5,1.35)
+        tracks=[(-11.,5.5,-.55),(-11.,4.48,-.55)]
+        self.assertTrue(retreat_needed(pose,tracks,[0.,.01]))
+        self.assertFalse(retreat_needed(pose,tracks,[0.,-.2]))
+        self.assertFalse(retreat_needed(pose,tracks,[]))
+        self.assertFalse(retreat_needed(pose,[(-10.,5.5,-.45)],[0.]))
+        self.assertFalse(retreat_needed(pose,[(-11.,5.5,.55)],[0.]))
+
+    def test_diagonal_visibility_and_body_clearance(self):
+        from live_guard import retreat_clear
+        pose=(-14.,5.5,1.35)
+        cloud=np.tile([-14.7,2.45,1.35],(20,1))
+        self.assertTrue(retreat_clear(cloud,pose,3.38))
+        # Same rays hitting a distant wall still cross the destination plane.
+        far=np.asarray(pose)+4*(cloud-pose)
+        self.assertTrue(retreat_clear(far,pose,3.38))
+        self.assertFalse(retreat_clear(far+[4.,0.,0.],pose,3.38))
+        self.assertFalse(retreat_clear(cloud[:9],pose,3.38))
+        for obstacle in ([-15.,3.6,1.35],[-14.25,4.5,2.1]):
+            self.assertFalse(retreat_clear(np.vstack([cloud,obstacle]),pose,3.38))
+        self.assertFalse(retreat_clear(cloud,(-17.,5.5,1.35),3.38))
+
+    def test_backstep_is_stopped_only_and_map_checked(self):
+        self.req.action='aside_back'
+        self.task.state='pausing'
+        with self.assertRaises(ValueError):
+            self.gate.command(self.task,self.req,10.)
+        self.task.state='paused'
+        self.task.grid.endpoint=lambda p:(int(p[0]<-14.2),)
+        self.task.grid.clearance=np.array([.7,.42])
+        with self.assertRaises(ValueError):
+            self.gate.command(self.task,self.req,10.)
+        self.task.send.assert_not_called()
+        self.task.grid.clearance[1]=.7
+        goal=self.task.target
+        self.gate.command(self.task,self.req,10.)
+        self.task.send.assert_called_once_with((-14.5,3.38,1.35),0.)
+        self.assertIs(self.task.target,goal)
+
+    def test_sensitivity_preserves_recorded_flight(self):
+        from timing_sensitivity import bounds
+        from pathlib import Path
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            folder=Path(directory)
+            (folder/'trial.json').write_text(
+                '{"case":"center3","trigger":0,"status":[{"state":"arrived"}]}')
+            csv='0,-12,5.55,1.35\n0.1,-12,5.55,1.35\n'
+            (folder/'odom.csv').write_text(csv)
+            a,b=bounds(folder,(0.,.4))
+            self.assertAlmostEqual(a['lower_m']-b['lower_m'],.22)
+            self.assertEqual((folder/'odom.csv').read_text(),csv)
+            with self.assertRaises(ValueError):
+                bounds(folder,(-.1,))
+            (folder/'odom.csv').write_text(csv.replace('0.1,','0.4,'))
+            with self.assertRaises(ValueError):
+                bounds(folder)
+
+    def test_variable_walker(self):
+        from headon import people, speed_bound
+        track=np.array([people('surge3',t) for t in np.arange(0.,10.,.01)])
+        speeds=-np.diff(track[:,:,0],axis=0)/.01
+        np.testing.assert_allclose(speeds.max(axis=0),[.55,.70,.55])
+        for j in range(3):
+            self.assertLessEqual(speeds[:,j].max(),speed_bound('surge3',j)+1e-10)
+
     def test_one_goal_unchanged(self):
         goal=self.task.target
         self.gate.command(self.task,self.req,10.1)

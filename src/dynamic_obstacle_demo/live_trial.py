@@ -108,7 +108,7 @@ def exercise(case, folder, record):
 def main():
     import rosgraph
     parser = argparse.ArgumentParser()
-    parser.add_argument('case', choices=['control','clear','room3','corner_pair','center2','center3','slow3','brisk2','parallel2','parallel3','yield2','yield3','block3','reblock'])
+    parser.add_argument('case', choices=['control','clear','room3','corner_pair','center2','center3','surge3','slow3','brisk2','parallel2','parallel3','yield2','yield3','block3','reblock'])
     parser.add_argument('--record', action='store_true')
     args = parser.parse_args()
     case = args.case

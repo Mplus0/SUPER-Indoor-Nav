@@ -34,6 +34,7 @@ try:
             if frame.std()<12 or not np.any((frame[:,:,0]>200)&(frame[:,:,2]<100)):
                 continue
             first=t
+            (folder/(mode+'-capture.txt')).write_text(str(first))
             (folder/(mode+'-rviz.ready')).touch()
         while count <= round((t-first)*10):
             encoder.send(frame.tobytes())

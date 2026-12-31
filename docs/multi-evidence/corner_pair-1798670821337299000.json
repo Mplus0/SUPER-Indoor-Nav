@@ -1,0 +1,107 @@
+{
+  "case": "corner_pair",
+  "map_sha256": "280bb3be1b333af92f28baed86af98616e17912a24d9be9962ed491dce294e2e",
+  "passed": false,
+  "checks": {
+    "timeline": true,
+    "same_task": true,
+    "static": true,
+    "height": true,
+    "result": false,
+    "triggered": true,
+    "guard": true,
+    "hover": true,
+    "replay": true,
+    "pedestrian": true,
+    "detected": true,
+    "release": true,
+    "actions": false
+  },
+  "events": [
+    [
+      0.005,
+      "planning"
+    ],
+    [
+      0.165,
+      "flying"
+    ],
+    [
+      1.225,
+      "pausing"
+    ],
+    [
+      2.655,
+      "paused"
+    ],
+    [
+      9.125,
+      "planning"
+    ],
+    [
+      9.285,
+      "flying"
+    ],
+    [
+      11.225,
+      "pausing"
+    ],
+    [
+      13.665,
+      "paused"
+    ]
+  ],
+  "actions": [
+    "pause",
+    "resume",
+    "pause"
+  ],
+  "wait_s": 42.79,
+  "final_state": "paused",
+  "clear_before_resume_s": [
+    1.595
+  ],
+  "clear_frames": [
+    7
+  ],
+  "task_id": 1,
+  "target": {
+    "x": -8.0,
+    "y": 5.5,
+    "z": 1.35,
+    "yaw": 0.0
+  },
+  "grid_sha256": "dc75370a653228b967173a49a1b2b32aedebf76379d9e91a4cae436385115ef1",
+  "peak_tracks": 2,
+  "initial_xyz": [
+    -16.0,
+    6.15,
+    1.35
+  ],
+  "final_xyz": [
+    -14.25,
+    5.749999999999999,
+    1.4500000000000002
+  ],
+  "error_m": 6.2558,
+  "static": {
+    "min_sample_m": 0.6224042385221964,
+    "at_s": 11.545000000000073,
+    "sample_contact_episodes": 0,
+    "linear_segment_lower_bound_m": 0.6179678830618768
+  },
+  "actors": [
+    {
+      "min_sample_m": 1.5030227157973024,
+      "at_s": 3.2450000000000045,
+      "sample_contact_episodes": 0,
+      "linear_segment_lower_bound_m": 1.4987227157972574
+    },
+    {
+      "min_sample_m": 2.093223977771114,
+      "at_s": 12.065000000000055,
+      "sample_contact_episodes": 0,
+      "linear_segment_lower_bound_m": 2.0878011899335607
+    }
+  ]
+}

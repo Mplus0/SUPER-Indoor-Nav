@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.10)
 project(duplex_route)
 find_package(catkin REQUIRED COMPONENTS message_generation rospy std_srvs geometry_msgs nav_msgs sensor_msgs)
-add_service_files(FILES Navigate.srv SetMap.srv)
+add_service_files(FILES Navigate.srv SetMap.srv CorridorHold.srv)
 generate_messages()
 catkin_package(CATKIN_DEPENDS message_runtime)
 add_library(duplex_search SHARED search.cpp)

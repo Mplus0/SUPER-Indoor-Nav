@@ -1,5 +1,6 @@
 """RViz markers generated solely from ROS observations, including during playback."""
 import math
+import json
 import os
 import rospy
 import numpy as np
@@ -79,7 +80,7 @@ def draw(event):
     def rod(a,b,r,color):
         m=add(Marker.LINE_LIST,(0,0,0),(r,)*3,color)
         m.points=[Point(*a),Point(*b)]
-    targets=[(END,'GOAL',green)]
+    targets=[] if os.getenv('CORRIDOR_CASE')=='room3' else [(END,'GOAL',green)]
     if not headon:
         targets.append((HOLD,'HOLD',blue))
     for point,name,color in targets:
@@ -111,7 +112,20 @@ def draw(event):
             m=add(Marker.CUBE_LIST,(0,0,0),(.080,.080,.025),(1.,.29,.38),alpha=.68)
             m.points=cells
         persons=state.get('actors',[])
-        label((-12.,8.,2.35),('BLIND TURN' if os.getenv('CORRIDOR_CASE','').startswith('corner_') else 'HEAD-ON')+'    /    '+phase,green,.30)
+        info=state.get('guard')
+        if info:
+            color={'WAITING':(1.,.35,.27),'PAUSING':orange,'CHECKING CLEARANCE':orange,
+                   'ARRIVED':green,'FLYING':blue}.get(phase,white)
+            label((-12.,8.65,2.62),'CORRIDOR    /    '+phase,color,.33)
+            label((-12.,8.,2.40),'TASK %02d    |    LiDAR TRACKS  %d    |    %s' %
+                  (info['task'],len(info.get('tracks',[])),
+                   'NO VIEW' if not info.get('valid') else 'BLOCKED' if info.get('blocked') else 'CLEAR'),white,.25)
+            for tx,ty,vx in info.get('tracks',[]):
+                ring=add(Marker.LINE_STRIP,(0,0,0),(.032,)*3,orange,alpha=.85)
+                ring.points=[Point(tx+.50*math.cos(t),ty+.50*math.sin(t),.09)
+                             for t in np.linspace(0,2*math.pi,36)]
+        else:
+            label((-12.,8.,2.35),('BLIND TURN' if os.getenv('CORRIDOR_CASE','').startswith('corner_') else 'HEAD-ON')+'    /    '+phase,green,.30)
     else:
         label((-12.,8.,2.35),'CORRIDOR    /    '+phase,orange if phase=='YIELD' else green,.32)
     if person and abs((rospy.Time.now()-person.header.stamp).to_sec())<.65:
@@ -133,6 +147,7 @@ rospy.Subscriber('/lidar_slam/odom',Odometry,odom,queue_size=1)
 rospy.Subscriber('/corridor/person',Marker,lambda m: state.update(person=m),queue_size=1)
 rospy.Subscriber('/corridor/phase',String,lambda m: state.update(phase=m.data),queue_size=1)
 if headon:
+    rospy.Subscriber('/corridor/decision',String,lambda m:state.update(guard=json.loads(m.data)),queue_size=1)
     from quadrotor_msgs.msg import PolynomialTrajectory
     rospy.Subscriber(PLAN,PolynomialTrajectory,plan,queue_size=10)
     rospy.Subscriber(OCC,PointCloud2,occupied,queue_size=1,buff_size=8388608)

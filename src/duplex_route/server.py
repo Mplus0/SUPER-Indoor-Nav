@@ -105,6 +105,8 @@ class Server:
                         raise RuntimeError('no fresh odometry')
                     target = Pose(req.x,req.y,req.z,req.yaw) if action in ('navigate','change_goal') else None
                     task.command(action,target)
+                    if hasattr(self,'corridor'):
+                        self.corridor.owner = None
                 rospy.loginfo('%s task %d -> %s',action,task.task_id,task.state)
                 return True,json.dumps(task.status())
             except (ValueError,RuntimeError,OSError,KeyError) as exc:
@@ -118,6 +120,7 @@ def main():
                         help='follow the indoor stairs (default) or use unrestricted 3D search')
     parser.add_argument('--stall',type=float,default=8.)
     parser.add_argument('--retries',type=int,default=2)
+    parser.add_argument('--corridor-hold',action='store_true',help='enable task-bound first-floor waiting points')
     args = parser.parse_args(rospy.myargv()[1:])
     if not 0<args.stall<=25 or not 0<=args.retries<=5:
         parser.error('expected 0 < stall <= 25 and 0 <= retries <= 5')
@@ -134,6 +137,9 @@ def main():
         parser.error('scene digest mismatch')
     grid = LiveGrid(MAPS.get(args.map,args.map), mode=args.mode)
     server = Server(grid,args.stall,args.retries)
+    if args.corridor_hold:
+        from src.dynamic_obstacle_demo.hold_service import install
+        server.corridor = install(server)
     rospy.spin()
 
 

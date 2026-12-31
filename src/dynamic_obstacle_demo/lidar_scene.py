@@ -65,7 +65,7 @@ def main():
         t = msg.header.stamp.to_sec()
         if not eye or abs(eye[0]-t)>.25:
             return
-        if mode in CORNERS:
+        if mode in CORNERS or mode=='corner_pair':
             data=bytearray(msg.data)
             partition(xyz_view(msg,data),eye[1])
             msg.data=bytes(data)

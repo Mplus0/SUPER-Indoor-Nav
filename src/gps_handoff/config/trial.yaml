@@ -1,0 +1,20 @@
+# Synthetic latitude, longitude, ellipsoidal height of world origin.
+anchor: {latitude: 22.5, longitude: 113.9, altitude: 20.0, yaw_deg: 0.0}
+simulation:
+  rate_hz: 5.0
+  seed: 42
+  # [elapsed ROS seconds, signal, horizontal std dev (m), world X bias (m)]
+  profile:
+    - [0, fix, 0.30, 0]
+    - [3, fix, 0.80, 0]
+    - [4, no_fix, 2.0, 0]
+    - [6, silent, 2.0, 0]
+    - [8, fix, 0.30, 9]
+    - [9, fix, 0.30, 0]
+fusion:
+  max_sigma: 0.6
+  max_residual: 2.0
+  correction_rate: 0.08
+  good_fixes: 3
+  gps_timeout: 0.65
+  lio_timeout: 0.35

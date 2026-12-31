@@ -1,15 +1,15 @@
 # 双层仿真验收汇总
 
-通过标准按每项实际证据分别核对。集成基线为 [fa24c68](https://github.com/Mplus0/SUPER-Indoor-Nav/tree/fa24c68)，多人扩展在独立分支复测。表中“记录通过”指仓库已有对应试验记录。未将多段试验合称为一次连续飞行。
+通过标准按每项实际证据分别核对。原始验收基线为 [fa24c68](https://github.com/Mplus0/SUPER-Indoor-Nav/tree/fa24c68)，多人扩展在独立分支复测。表中“记录通过”指仓库已有对应试验记录。未将多段试验合称为一次连续飞行。
 
 | 负责模块 | 现有证据 | 合片前核对 |
 |---|---|---|
 | 场景、探索与建图 | [集成记录](duplex-evidence/integration-20261230.json)显示教学区覆盖 99.62%，引导建图飞行 670.33 米。地图重载一致。路线使用场景先验 | 原片注明引导建图与人工图用途，核对起飞、覆盖和重载画面 |
 | 全局与跨层导航 | [常驻服务记录](duplex-evidence/navigation-20261230.json)含两侧楼梯、切图、目标替换、控制及恢复。大厅至 A202 往返 28.93 米 | 核对统一版本连续航迹和到达状态，命令受理不等于到达 |
-| 房间选择与交互 | [选房界面](https://github.com/Mplus0/SUPER-Indoor-Nav/tree/01fc0b1/src/nav_targets)与[三维视图](https://github.com/Mplus0/SUPER-Indoor-Nav/tree/6587c10/src/nav_targets)在功能分支实现。集成版已有 A202、A103 房号命令记录 | UI 成片待模块负责人确认，含无效名称反馈。避障模块直接调用公共解析接口，三人让路后抵达 P101，终点误差 0.0539 米。该试验不能替代 GUI 验收 |
+| 房间选择与交互 | [选房界面](https://github.com/Mplus0/SUPER-Indoor-Nav/tree/01fc0b1/src/nav_targets)与[三维视图](https://github.com/Mplus0/SUPER-Indoor-Nav/tree/6587c10/src/nav_targets)已合入 bb7c492。集成版已有 A202、A103 房号命令记录 | UI 成片待模块负责人确认，含无效名称反馈。避障模块直接调用公共解析接口，三人让路后抵达 P101，终点误差 0.0539 米。该试验不能替代 GUI 验收 |
 | 动态行人 | [旧版集成记录](acceptance-duplex.md)含单人迎面、横穿和多人未通过。新版的[多人复测](multi-avoidance.md)使用独立启动器和可选服务 | 选用通过审计的同轮原片、字幕、轨迹与净距。保留旧版失败记录 |
 | 室外至室内 | [入厅与接管](duplex-evidence/integration-20261230.json)记录入厅航程 36.40 米，误差 5.83 厘米，注销后约 2.03 秒收到探索目标 | 核对门外、入厅、停稳、接管连续画面 |
-| 键盘手动控制 | [独立控制分支](https://github.com/Mplus0/SUPER-Indoor-Nav/tree/30e96a5/src/duplex_keyboard)已加入虚拟摇杆，提供窄门、松键与急停回归入口 | 需由模块负责人核对运行输出与成片。手动控制和自主导航分开启动 |
+| 键盘手动控制 | [独立控制分支](https://github.com/Mplus0/SUPER-Indoor-Nav/tree/30e96a5/src/duplex_keyboard)已合入 bb7c492，含虚拟摇杆，提供窄门、松键与急停回归入口 | 需由模块负责人核对运行输出与成片。手动控制和自主导航分开启动 |
 
 ## 交付核对
 
@@ -17,3 +17,11 @@
 - 交互负责人确认房间名、目标解析和到达或失败画面，避免把任务提交提示作为到达证据。
 - 避障模块交付 115–160 秒段，说明仿真速度、最小净距、侧移及到达。独立录屏仅含模块名称。
 - 合片负责人按[主线分镜](handover.md)核对各段时间、转场和字幕，保留每项实验的来源编号。四方签收和最终视频审核仍需各自确认。
+
+## 最新集成兼容性核对
+
+本地使用 `git merge-tree --write-tree 93c2f62 bb7c492` 预检，未发现文本冲突。临时挂载合并树中的 src、scripts 和 docker/zhiyi.launch，使用原有 Docker 工作卷、已编译服务和 manual 地图。未更改远端集成分支。两侧源码见[多人开发版](https://github.com/Mplus0/SUPER-Indoor-Nav/tree/93c2f62)与[集成版](https://github.com/Mplus0/SUPER-Indoor-Nav/tree/bb7c492)。
+
+- [P101 联试](multi-evidence/joint-bb7c492.json)单列为 room3-1798688136249000000，不混入开发分支的 36 轮记录。该轮由公共接口提交目标，遇三人时累计悬停 6.75 秒，恢复原任务后到达，误差 0.0539 米。人机最小采样净距 1.6848 米。全程静态最小采样净距 0.3321 米，含监视范围外的房门区域。监视区内单独检查 0.50 米下界。
+- [菜单回放](multi-evidence/menu-replay-bb7c492.txt)使用 bb7c492 的 semantic_ui.menu 和本轮状态序列。模拟输入无效房间、P101、退出，核对无效输入被拒、仅一次导航请求、目标坐标一致、已暂停和已到达。未连接实时菜单窗口。
+- 仍需在合并后重新编译并核对实际选房画面、三维跟拍和键盘独立演示。人工控制与自主导航分开启动，避免争用控制权。最终视频须由各模块负责人核对。

@@ -14,7 +14,7 @@ export COMPOSE_FILE=compose.yaml:compose.localization.yaml
 export LIO_MAP=manual LIO_INIT=global MAX_VEL=1.0
 ```
 
-本轮闭环验收使用 Xvfb 和 NVIDIA EGL。Linux GPU 主机先按[无头渲染说明](docker.md#linux-无头-gpu-渲染)准备 VirtualGL，再选用空闲 GPU。例如选择 0 号卡时，在各终端追加以下设置。仅软件渲染可跳过这一步，计时以仿真时钟为准。
+无头 GPU 模式使用 Xvfb 和 NVIDIA EGL。Linux GPU 主机先按[无头渲染说明](docker.md#linux-无头-gpu-渲染)准备 VirtualGL，再选用空闲 GPU。例如选择 0 号卡时，在各终端追加以下设置。仅软件渲染可跳过这一步，计时以仿真时钟为准。
 
 ```bash
 export COMPOSE_FILE=compose.yaml:compose.localization.yaml:compose.headless.yaml
@@ -68,7 +68,6 @@ GPS 标准差超过 0.6 m、水平残差超过 2 m、失锁或断流时，普通
 
 ## 回归与录包
 
-[联测记录](acceptance-duplex.md#gpsfast-lio2-与重定位联测)包含前广场进出、东西梯往返和强制重定位复测，原始指标见[录包摘要](duplex-evidence/localization-20261231.json)。
 
 从仓库根目录独立执行以下测试。扫描样本 `src/gps_handoff/test/scans.npz` 来自 MARSIM 与 FAST-LIO2 在大厅、A202、P101、前广场静止时的同戳点云减去局部传感器位置，使用 0.20 m 分箱稀疏化。样本只供回归，不会载入运行节点。
 

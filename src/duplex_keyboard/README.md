@@ -1,13 +1,12 @@
 # 致艺楼手动飞行 · 虚拟摇杆与键盘
 
-梁萱 · 集成基线 `integration/duplex@57a137d` · 仅用于 ROS 1 Noetic / Perfect Drone 仿真。
 
 ## 启动
 
-使用仓库的 Linux 或 WSLg 桌面和 Docker，从仓库根目录执行。第一次需要拉取双层 PCD 和模型，并准备团队镜像。已按 [Docker 文档](../../docs/docker.md) 完成这两项的环境可从第三条开始。
+使用仓库的 Linux 或 WSLg 桌面和 Docker，从仓库根目录执行。第一次需要拉取双层 PCD 和模型，并准备镜像。已按 [Docker 文档](../../docs/docker.md) 完成这两项的环境可从第三条开始。
 
 ```bash
-git lfs pull --include="scenes/zhiyi_duplex.pcd,third_party/SUPER/**/*.dae"
+[ ! -e .git ] || git lfs pull --include="scenes/zhiyi_duplex.pcd,third_party/SUPER/**/*.dae"
 docker compose build nav
 bash scripts/keyboard.sh build
 bash scripts/keyboard.sh v101

@@ -1,6 +1,5 @@
 # GPS 辅助定位与无 GPS 切换
 
-梁萱 · ROS 1 Noetic · 双层场景仿真 · 基于 `integration/duplex@890fc79`。
 
 本包用 GPS 缓慢校正激光惯性里程计（LIO）的水平位置。失去 GPS 时固定已获得的水平偏移，让 LIO 连续更新。启动与运行都需要已对齐到 world 的 LIO。GPS 单独不能提供完整姿态，LIO 断流时停止产生新位姿。
 
@@ -37,7 +36,7 @@ python3 -B src/gps_handoff/test/plaza.py /tmp/gps-trace.csv
 | 输出 | `/gps_handoff/cloud_registered` | sensor_msgs/PointCloud2，应用同一时间戳的 XY 偏移，最多各缓存 8 帧，未配对时不发布 |
 | 输出 | `/gps_handoff/status` | std_msgs/String，JSON 字段 stamp、state、reason、offset_xy、valid。valid 仅表示近期有可用里程计，不能代替上游定位质量诊断 |
 
-在已构建并 source 的 ROS 工作区中，以下命令可旁路观察郭晓冰 `ac504e4` 的 `lio_world` 输出。需要同一 ROS master 中已有上游和 GPS 数据源。这里只给出接线约定，未实际连接 FAST-LIO。避免直接接入 camera_init 下的 `/fastlio/odom`。
+在已构建并 source 的 ROS 工作区中，以下命令可旁路观察`lio_world` 输出。需要同一 ROS master 中已有上游和 GPS 数据源。这里只给出接线约定，未实际连接 FAST-LIO。避免直接接入 camera_init 下的 `/fastlio/odom`。
 
 ```bash
 roslaunch gps_handoff handoff.launch lio:=/lidar_slam/odom cloud:=/cloud_registered fix:=/gps/fix
@@ -53,12 +52,3 @@ rostopic echo /gps_handoff/status
 - 以 GPS 采集时间在 LIO 历史中插值。连续 3 个合格观测后按质量调整校正增益，偏移变化率上限 0.08 m/s。GPS 无效或超过 0.65 s 未更新则停止修正。无 GPS 时仍会积累 LIO 漂移。未实现回环、重定位、大偏差自动对齐或完整的惯性滤波。
 - WAIT_LIO 等待首帧，LIO_ONLY 仅靠里程计，RECOVERING 等待连续有效 GPS，FUSED 使用 GPS 修正，DEGRADED 表示 LIO 超过 0.35 s 未更新。丢失 LIO 时不会用旧位姿续发。偏移限速仅约束本包添加的修正，不能抑制上游自身的跳变。
 - 参考定义见 [ROS NavSatFix](https://github.com/ros/common_msgs/blob/noetic-devel/sensor_msgs/msg/NavSatFix.msg) 和 [GeographicLib LocalCartesian](https://github.com/geographiclib/geographiclib/blob/main/src/LocalCartesian.cpp)。
-
-## 早期旁路验证记录与当时的待对接项
-
-Windows / WSL2、Ubuntu 20.04 Noetic 容器。SUPER 基线 `15a35511e2d472a4259fa77c0f2c718a4ec00d2f`，双层场景登记 SHA-256 为 `280bb3be1b333af92f28baed86af98616e17912a24d9be9962ed491dce294e2e`。本次没有运行 SUPER 或加载 PCD。
-
-- `test/plaza.py` 只读入厅配置中的起点和两个锚点，按 10 Hz 插值往返。模拟 LIO 加入初始偏差和线性漂移。112 秒共 1,121 帧。24 秒信号变差，26 秒无定位，28 秒断流，86 秒出现 9 m 异常偏移，88 秒后恢复有效观测，88.4 秒重新融合。64.4 秒内修正量保持不变，最大单步修正 0.008 m。以上仅用于验证切换逻辑。
-- `test/ros_trial.py` 运行单独的 12 秒合成消息流，验证真实 ROS 消息序列化、点云与里程计乱序配对、GPS 失效及恢复、停发 LIO 后降级和公共话题隔离。一次复测收发 120 帧里程计和 120 帧点云。计数会随调度波动。
-- 郭晓冰需确认 world 里程计和点云是否稳定同戳、室外初始化是否可用、初始化及退化状态的接口。对齐时需排除重复应用 world 变换。若上游已丢失定位但仍发数值正常的消息，当前时间检查无法识别。
-- 与孟佳霖确认唯一输出节点、两路公共话题的重映射和各模式的启动检查。正式切换前须处理 TF 一致性、时间基准、超时和停飞策略，并另做 FAST-LIO 实际接入、入厅闭环与操控回归。

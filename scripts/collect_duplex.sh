@@ -13,8 +13,12 @@ nav_exec() {
 {
   date -u
   uname -a
-  git rev-parse HEAD
-  git status --short
+  if [[ -e .git ]]; then
+    git rev-parse HEAD
+    git status --short
+  else
+    echo source-archive
+  fi
   docker compose version
   docker compose images nav
   printf 'SUPER baseline: %s\n' "$(<third_party/SUPER/REVISION)"

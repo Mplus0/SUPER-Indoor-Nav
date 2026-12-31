@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
-DIR=ROOT/'docs/multi-evidence/retreat'
+DIR=Path(__file__).resolve().parent/'data'
 os.environ.setdefault('MPLCONFIGDIR',str(ROOT/'outputs/mpl'))
 import matplotlib
 matplotlib.use('Agg')
@@ -39,7 +39,8 @@ def main():
     ax.text(1.065,.43,'两次新版结果几乎重合',transform=ax.transAxes,fontsize=10,color='#035E57')
     ax.legend(frameon=False,loc='upper left',bbox_to_anchor=(1.04,1.02),fontsize=10,labelspacing=1.4)
     fig.text(.072,.064,'0 秒为原始时序。其余点为离线重算，没有重跑控制器。图例末尾为试验编号后六位。',fontsize=10,color='#506776')
-    fig.savefig(DIR/'sensitivity.png',dpi=145)
+    (ROOT/'outputs').mkdir(exist_ok=True)
+    fig.savefig(ROOT/'outputs'/'sensitivity.png',dpi=145)
     plt.close(fig)
 
 

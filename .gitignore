@@ -1,10 +1,8 @@
-# ROS 2 / colcon build artifacts
+# ROS / Catkin build artifacts
 build/
+devel/
 install/
 log/
-*/build/
-*/install/
-*/log/
 
 # C++ / CMake
 CMakeFiles/
@@ -30,7 +28,6 @@ results/raw/
 *.db3
 *.mcap
 *.mp4
-!/videos/**/*.mp4
 *.webm
 *.mkv
 

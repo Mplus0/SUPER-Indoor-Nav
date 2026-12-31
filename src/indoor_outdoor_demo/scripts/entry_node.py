@@ -35,7 +35,7 @@ def profile(cfg):
             or not planner['fsm']['click_height'] <= -5
             or planner['rog_map']['inflation_step'] != 3
             or not 0 < planner['traj_opt']['boundary']['max_vel'] <= 1.0):
-        raise RuntimeError('Expected the plaza configuration from docs/handover.md')
+        raise RuntimeError('Expected the plaza configuration from docs/docker.md')
     return {'spawn': start, 'yaw_rad': sim['init_yaw'], 'scene': 'duplex',
             'max_vel': planner['traj_opt']['boundary']['max_vel'],
             'map_sha256': (folder/'source.sha256').read_text().strip()}

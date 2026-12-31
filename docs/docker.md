@@ -1,4 +1,4 @@
-# Ubuntu 20.04 / ROS 1 Noetic 团队环境
+# Ubuntu 20.04 / ROS 1 Noetic 仿真环境
 
 ## 输入与版本
 
@@ -7,7 +7,7 @@
 | 输入 | 版本或位置 |
 |---|---|
 | 基础镜像 | `ros:noetic-ros-base-focal`，Dockerfile 固定多架构索引摘要 |
-| SUPER 团队基线 | [third_party/SUPER](../third_party/SUPER/)，原始提交号见 [REVISION](../third_party/SUPER/REVISION) |
+| SUPER 基线 | [third_party/SUPER](../third_party/SUPER/)，原始提交号见 [REVISION](../third_party/SUPER/REVISION) |
 | 容器工作区 | `/ws` 命名卷，非 root 用户 nav。构建目录、参数缓存、日志和临时地图保存在卷中 |
 | 主机输入 | 本仓库只读挂载为 `/project`，含 `/project/third_party/SUPER` |
 | 地图交付 | `scenes/zhiyi_duplex.pcd`，按 [散列清单](../docker/maps.sha256) 核对 |
@@ -29,10 +29,10 @@ docker compose run --rm -T nav smoke
 
 `./scripts/preflight.sh` 可串行完成构建及双层场景的 smoke。不要在同一卷中并发构建和运行仿真。修改 `third_party/SUPER/` 后重新执行 nav build。只改仿真 YAML 生成逻辑时重启服务即可。
 
-- `build` 将内置的六个包复制到 `/ws/src/SUPER`，在卷里运行 `select_ros_version.sh ROS1` 并使用 catkin_make，补齐消息生成顺序，减小调试符号占用。项目的 `src/` 通过符号链接加入工作区，包含 [模块 B](module_b.md) 的 `zhiyi_mapping`。
+- `build` 将内置的六个包复制到 `/ws/src/SUPER`，在卷里运行 `select_ros_version.sh ROS1` 并使用 catkin_make，补齐消息生成顺序，减小调试符号占用。项目的 `src/` 通过符号链接加入工作区，包含 [建图模块](mapping.md) 的 `zhiyi_mapping`。
 - `check` 检查 PCD 头、长度、节点文件、ROS 包和图形上下文。第一次转换时检查 XYZ 有限性。对 PCL 的 PointXYZI 读取器，生成额外的固定强度 1.0 缓存，不把该字段解释为真实反射率。源文件 SHA-256 改变时自动重建。缓存位置为 `/ws/run/duplex/map_xyzi.pcd`。
 - `smoke` 实际启动 roslaunch、MARSIM、Perfect Drone 和 SUPER 内嵌的 ROG-Map，订阅消息、验证初始坐标和话题关系后退出。不发飞行目标。最近一次输出位于 `/ws/run/duplex/smoke.log`。原始完整点云重映射至 `/debug/ground_truth`，预检要求没有订阅者。
-- 默认参数由 [configure.py](../docker/configure.py) 从团队基线生成。地图分辨率与膨胀分辨率均为 0.1 m，膨胀步数 3，启用射线更新，关闭全图预加载。所有目标均保留三维高度，虚拟上下界配置为 −2.0 和 7.1 m，ROG-Map 还会根据栅格与膨胀内缩。室内机器人的半径配置沿用上游 0.2 m，规划限速 1.5 m/s，这些都是待验证的初值。
+- 默认参数由 [configure.py](../docker/configure.py) 从基线生成。地图分辨率与膨胀分辨率均为 0.1 m，膨胀步数 3，启用射线更新，关闭全图预加载。所有目标均保留三维高度，虚拟上下界配置为 −2.0 和 7.1 m，ROG-Map 还会根据栅格与膨胀内缩。室内机器人的半径配置沿用上游 0.2 m，规划限速 1.5 m/s，这些都是待验证的初值。
 
 ## 自定义出生点与规划参数
 
@@ -66,7 +66,7 @@ INIT_X= INIT_Y= INIT_Z= INIT_YAW= INFLATION_STEP= MAX_VEL= MARSIM_INF_POINTS=0 \
   docker compose up -d --force-recreate nav
 ```
 
-入厅交接时先停掉原目标源，再用 `rostopic info /goal` 确认没有发布者、订阅者包含 `/fsm_node`。见[交接页](handover.md)。`scripts/collect_duplex.sh` 从启动建图时开始记录，入厅轨迹单独录包。
+入厅交接时先停掉原目标源，再用 `rostopic info /goal` 确认没有发布者、订阅者包含 `/fsm_node`。见[前广场入厅说明](../src/indoor_outdoor_demo/README.md)。`scripts/collect_duplex.sh` 从启动建图时开始记录，入厅轨迹单独录包。
 
 ## 启动和调试
 
@@ -147,7 +147,7 @@ Linux NVIDIA 主机需先安装匹配的驱动与 NVIDIA Container Toolkit。保
 docker compose -f compose.yaml -f compose.x11.yaml -f compose.nvidia.yaml run --rm -T -e SCENE=duplex nav smoke
 ```
 
-检查日志中的 OpenGL renderer 是否为预期 GPU。此分支只做过 Compose 配置解析，未在本机验证 GPU 或可见 RViz 窗口。RViz 默认固定帧为 world。双层使用带 Z 的 PoseStamped，避免用二维目标工具覆盖高度。
+检查日志中的 OpenGL renderer 是否为预期 GPU。RViz 默认固定帧为 world。双层使用带 Z 的 PoseStamped，避免用二维目标工具覆盖高度。
 
 ## 常见问题
 

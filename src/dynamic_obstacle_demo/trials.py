@@ -48,7 +48,9 @@ def run(mode, folder, lidar=False, rviz=False, sim_clock=False, headon=False,
         sources={p:sha256(Path(__file__).with_name(p).read_bytes()).hexdigest()
                  for p in ('predict.py','headon.py','lidar_scene.py','scenario.py',
                            'spatial_guard.py','sim_clock.py','encounters.py','turn_gate.py','headon_sim.py','display.py')}
-        revision=sp.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
+        revision='source-archive'
+        if (ROOT / '.git').exists():
+            revision=sp.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
         config=dict(scene='duplex',baseline=revision,mode=mode,decay=decay,prediction=prediction,noise_seed=noise_seed,
                     rviz=rviz,sim_clock=sim_clock,sources=sources)
         (folder/(mode+'.inputs.json')).write_text(json.dumps(config,indent=2)+'\n')

@@ -4,7 +4,7 @@
 
 ## 启动
 
-从仓库根目录操作。新加了 Catkin 服务与 C++ 搜索库，切换到此分支后需重新编译。宿主机无需 ROS。使用 GPU 时先按[容器无头显示说明](../../docs/docker.md#linux-无头-gpu-渲染)准备 VirtualGL，并在各终端使用相同的 Compose 项目名和配置。下面的命令也支持默认软件渲染。
+从仓库根目录操作。首次使用先编译 Catkin 工作区。宿主机无需 ROS。使用 GPU 时先按[容器无头显示说明](../../docs/docker.md#linux-无头-gpu-渲染)准备 VirtualGL，并在各终端使用相同的 Compose 项目名和配置。下面的命令也支持默认软件渲染。
 
 终端 A 启动仿真和常驻服务，等日志显示 `Navigation ready`。
 
@@ -108,7 +108,7 @@ Windows 下通过 WSL 运行时，入口 `scripts/navigate.sh` 和查看器 `scr
 - `pause` 和 `cancel` 会经 SUPER 请求悬停，需等待实际速度降低并保持 0.5 s。仍可能沿已接收的轨迹继续移动一段距离。不可将它们当作急停或行人安全保护。
 - 常驻期间仅本服务发布 `/goal`，`/planning/pos_cmd` 仍由 `/fsm_node` 独占。不要同时启用旧版 `--ros` 单目标发布、入厅发布器、探索或独立行人试验。取消后服务仍在，切换任务模式前先退出服务。
 
-## 成员接入
+## 程序调用
 
 容器内先执行 `cd /project`，使用已经加载 `/ws/devel/setup.bash` 的 Python 3。节点已初始化时客户端会复用它。
 
@@ -121,9 +121,9 @@ result = nav.wait(task["task_id"], timeout=180)
 print(result["state"], result["error_m"], result["reason"])
 ```
 
-- **郭晓冰**可复用 `resolve_target` 输出的 `target.pose`，将四个字段传给 `navigate` 或 `change_goal`。命令行 `--name` 已支持团队房号、中文名和别名。
-- **林圆圆**在同一 ROS 图内只调用服务。遇阻时调用 `pause()` 并核实 `paused`，确认放行后再调用 `resume()`。行人预测、保护判定与原目标触发逻辑仍由避障模块负责。
-- **梁萱**做室外转场使用 `manual`，按上一任务的 `arrived` 状态串接下一段。键盘控制继续使用独立的 `planner:=false` 模式。
+- 房间导航可复用 `resolve_target` 输出的 `target.pose`，将四个字段传给 `navigate` 或 `change_goal`。命令行 `--name` 已支持团队房号、中文名和别名。
+- 避障节点在同一 ROS 图内只调用服务。遇阻时调用 `pause()` 并核实 `paused`，确认放行后再调用 `resume()`。行人预测、保护判定与原目标触发逻辑仍由避障模块负责。
+- 室外转场使用 `manual`，按上一任务的 `arrived` 状态串接下一段。键盘控制继续使用独立的 `planner:=false` 模式。
 
 ## 地图和恢复边界
 

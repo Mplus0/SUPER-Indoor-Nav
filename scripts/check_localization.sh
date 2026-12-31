@@ -20,7 +20,11 @@ PY
 name="lio-$1-$(date -u +%Y%m%dT%H%M%SZ)"
 out="outputs/fastlio/$name"
 mkdir -p "$out"
-git rev-parse HEAD > "$out/revision"
+if [[ -e .git ]]; then
+    git rev-parse HEAD
+else
+    echo source-archive
+fi > "$out/revision"
 cat third_party/SUPER/REVISION docker/maps.sha256 >> "$out/revision"
 uname -mrs >> "$out/revision"
 container=$(docker compose ps -q nav)

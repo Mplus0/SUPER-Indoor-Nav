@@ -40,16 +40,6 @@ docker exec duplex-lio cat /ws/lio/map/observations.json
 
 起飞前必须静止、水平，已知出生位置和偏航。用生成的 sim.yaml 中的初始位姿固定 world 到 camera_init 的变换，旋转并平移 FAST-LIO 输出的里程计和注册点云。保留原时间戳，速度使用相邻估计位置差分，供 SUPER 和探索按世界系使用。未做全局重定位、回环或漂移校正。仅使用这组独立启动命令，避免和默认 Perfect Drone 同时发布同名话题。常驻服务现可识别配套的 /lio_sensors 和 /lio_world，也可识别融合模式中的 /gps_handoff/localizer。
 
-## 本地复核
-
-基线 `bb7c492`，SUPER `15a3551`，WSL2、ROS 1 Noetic、CPU 软件渲染。
-
-初测：短程记录含 80 帧估计，仿真时间覆盖 7.9 s，帧间隔 0.1 s；位置 RMSE 2.01 cm，最大位置误差 2.75 cm，最大航向误差 0.0573°。
-
-补测：沿用同一条短程路线，获得 80 帧估计；平移 1.979 m，顺时针转向 89.962°，位置 RMSE 2.06 cm，最大位置误差 2.86 cm。以同一批估计的首末帧计时，仿真时间 7.90 s，墙钟耗时 56.71 s，实时倍率约 0.139×。这不是墙钟下的 10 Hz 实时运行。补测日志与轨迹保存在本地 `outputs/fastlio/selfcheck-20261231-130649/`，不随源码提交。
-
-补测前另行完成的 `map` 联调中，SUPER 收到 1.2 m 目标后产生 213 条位置指令。收尾时估计位置与真值相差约 0.013 m，建图保存了 29 帧，栅格重载成功。完整自主探索、跨楼层漂移和长时间运行未验证。
-
 ## 输入与评估边界
 
 - 使用 [FAST-LIO 官方 MARSIM 启动文件](https://github.com/hku-mars/FAST_LIO/blob/7cc4175de6f8ba2edf34bab02a42195b141027e9/launch/mapping_marsim.launch) 和 [marsim.yaml](https://github.com/hku-mars/FAST_LIO/blob/7cc4175de6f8ba2edf34bab02a42195b141027e9/config/marsim.yaml)。采用 `lidar_type=4`，关闭 RViz、累计 PCD 和额外机体系输出。编译只使用 Livox 的 ROS 1 消息定义，去除当前 Noetic 镜像缺失且源码未用的 eigen_conversions 引用。

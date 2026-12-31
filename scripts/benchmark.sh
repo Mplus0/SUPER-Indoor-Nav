@@ -29,8 +29,13 @@ mkdir "$folder"
 # Container uid can differ from the owner of the checkout.
 chmod 1777 "$folder"
 trap 'chmod 755 "$folder"' EXIT
-git rev-parse HEAD > "$folder/revision"
-git diff HEAD -- src docker scripts compose*.yaml | sha256sum >> "$folder/revision"
+# The report parser expects revision and diff digest on separate lines.
+if [[ -e .git ]]; then
+    git rev-parse HEAD > "$folder/revision"
+    git diff HEAD -- src docker scripts compose*.yaml | sha256sum >> "$folder/revision"
+else
+    printf 'source-archive\nunavailable\n' > "$folder/revision"
+fi
 cat third_party/SUPER/REVISION docker/maps.sha256 >> "$folder/revision"
 uname -mrs >> "$folder/revision"
 docker image inspect zhiyi-noetic:dev --format '{{.Id}}' >> "$folder/revision"

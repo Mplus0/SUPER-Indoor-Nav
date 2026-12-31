@@ -1,10 +1,10 @@
-# 郭晓冰 · 共用目标入口与到达判定
+# 共用目标入口与到达判定
 
 从仓库根目录运行。默认采用 Python 3.8+ 标准库离线解析。只有显式指定 `--ros` 才会连接当前 Noetic 仿真并发布一次目标。命令行输出 JSON，`offline` 标明当前模式。
 
-## 交接用房间表与交互菜单
+## 房间表与交互菜单
 
-按[团队房间接口](../../docs/rooms.md)先过滤场景，再匹配编号、中文名或别名。兼容全角、大小写、空格。只有唯一匹配时才交付 `point_id`、`floor`、`door_pose`、`goal_pose`。大厅没有门口点。位置为 world 系绝对米制坐标，yaw 零向为 +X，绕 +Z 逆时针为正，单位弧度。表版本取规范化 JSON 的 SHA-256 前 12 位，场景版本来自仓库地图清单。禁止将房间表用于自主探索。
+按[房间接口](../../docs/rooms.md)先过滤场景，再匹配编号、中文名或别名。兼容全角、大小写、空格。只有唯一匹配时才交付 `point_id`、`floor`、`door_pose`、`goal_pose`。大厅没有门口点。位置为 world 系绝对米制坐标，yaw 零向为 +X，绕 +Z 逆时针为正，单位弧度。表版本取规范化 JSON 的 SHA-256 前 12 位，场景版本来自仓库地图清单。禁止将房间表用于自主探索。
 
 ```bash
 python -m src.nav_targets --name 一号画室 --table scenes/zhiyi_rooms_sample.json
@@ -12,7 +12,7 @@ python -m src.nav_targets --scene duplex --name 露台 --table scenes/zhiyi_room
 python -m src.nav_targets.interactive
 ```
 
-菜单默认使用团队全表。选 1 输入四个数，选 2 输入房号、别名或当前列表的 `#序号`，选 3 刷新，选 0 退出。在已启动的 nav 容器内进入 `/project`，可执行以下命令。ROS 模式下按回车直接发送，当前入口只发布最终悬停点。门口位姿留给上层规划决策，不自动在门槛停留。超时结束监测，未撤回已发送的目标。
+菜单默认使用全表。选 1 输入四个数，选 2 输入房号、别名或当前列表的 `#序号`，选 3 刷新，选 0 退出。在已启动的 nav 容器内进入 `/project`，可执行以下命令。ROS 模式下按回车直接发送，当前入口只发布最终悬停点。门口位姿留给上层规划决策，不自动在门槛停留。超时结束监测，未撤回已发送的目标。
 
 ```bash
 python3 -B -m src.nav_targets.interactive --ros --radius 0.30 --hold 1 --timeout 30 --max-gap 0.5
@@ -60,7 +60,7 @@ python -m unittest discover -s src/nav_targets/tests -v
 ```
 
 - `resolve_target(request, table=None)` 是共用入口。坐标输入不读点表。名称去首尾空白后按完整字符串匹配，只接受唯一命中。两个分支都由 `Pose` 检查四个有限数值，位置用米，yaw 用弧度。
-- 点表沿用[交接样例](examples/points.json)。必填版本、地图版本、坐标系、单位和 `points`，每个点有唯一字符串编号、名称和四个位姿字段。只查 `points`，忽略样例中的 `queries`。
+- 点表沿用[点表样例](examples/points.json)。必填版本、地图版本、坐标系、单位和 `points`，每个点有唯一字符串编号、名称和四个位姿字段。只查 `points`，忽略样例中的 `queries`。
 - ROS 模式将两种输入解析出的 `Target.pose` 交给同一个 SUPER 规划器。入口不转换坐标，两个楼层均保留输入高度。下发前检查 `/fsm_node/rog_map/inf_occ` 中的目标栅格。命中膨胀障碍时返回 `blocked=true`、`published=false` 和 `not_arrived`。局部检查不能证明远处未知目标可达，路径仍由 SUPER 规划。
 
 ## 在新容器中复跑双层场景门厅短航段
@@ -74,7 +74,7 @@ docker compose run --rm -T nav exec python3 -B /project/src/nav_targets/tests/si
 
 [联调脚本](tests/sim_check.py)为每例启动 MARSIM、Perfect Drone 和 SUPER，等待局部占据云，检查初始位置，然后运行下方目标入口。通过条件包括收到且只收到一次正确的目标、目标发布后出现规划器位置指令、里程计满足到达条件。脚本退出码 0 才表示整例通过。各例启动日志保留在卷内 `/ws/nav-check-coord.log` 和 `/ws/nav-check-name.log`。同名 `.bag` 记录目标、位置指令和里程计，复跑同一模式会覆盖该模式的上次记录。
 
-测试点依据 [scripts/DUPLEX.md](../../scripts/DUPLEX.md) 的门厅通道选取。两例均从 `(-16, 3.48, 1.35)` 出发，沿 +Y 方向前进 1.2 米。[duplex_check.json](examples/duplex_check.json) 是专用测试表，与孟佳霖的正式语义点表分开。半径 0.30 米、保持 1 秒、超时 30 秒、最大采样间隔 0.5 秒仅用于这次短段测试，正式验收参数待确认。
+测试点依据 [scripts/DUPLEX.md](../../scripts/DUPLEX.md) 的门厅通道选取。两例均从 `(-16, 3.48, 1.35)` 出发，沿 +Y 方向前进 1.2 米。[duplex_check.json](examples/duplex_check.json) 是专用测试表，与正式语义点表分开。半径 0.30 米、保持 1 秒、超时 30 秒、最大采样间隔 0.5 秒仅用于这次短段测试。
 
 ## 在已启动的 nav 容器里发送单个目标
 

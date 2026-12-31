@@ -38,8 +38,7 @@ def resume_past_screen(task, y):
     blocked=task.obstacles() if task.replans else None
     def route():
         return np.vstack((start,grid.plan(via,end,blocked)))
-    task.job=task.worker.submit(route)
-    task.state='planning'
+    task.submit_plan(route)
 
 
 class Holds:

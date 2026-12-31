@@ -126,10 +126,12 @@ class WaitingPoint(unittest.TestCase):
         self.task.grid.clearance[0]=.7
         self.task.replans=0
         self.task.worker=NS(submit=lambda f:f())
+        from src.duplex_route.task import Task
+        self.task.submit_plan=lambda f:Task.submit_plan(self.task,f)
         self.task.grid.plan=lambda a,b,c:np.array([a,b])
         self.gate.command(self.task,self.req,10.)
         self.assertEqual(self.task.state,'planning')
-        np.testing.assert_allclose(self.task.job,[pose,(-14.05,6.05,1.35),end])
+        np.testing.assert_allclose(self.task.job[0],[pose,(-14.05,6.05,1.35),end])
 
     def test_screen_guide_rejects_short_reverse_and_low_clearance_routes(self):
         from live_guard import corner_lane

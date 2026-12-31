@@ -83,3 +83,21 @@ class GateTests(unittest.TestCase):
         self.assertIsNone(corridor_target(status,(-9,5.5,5.094)))
         status['state']='cancelled'
         self.assertIsNone(corridor_target(status,(-9,5.5,1.35)))
+
+
+class RejoinTests(unittest.TestCase):
+    def test_blocked_diagonal_requires_two_observed_clear_legs(self):
+        from live_guard import return_clear
+        pose=(-14.,3.35,1.35)
+        target=(-6.31,5.5,1.35)
+        side=np.tile([-14.,7.3,1.35],(500,1))
+        ahead=np.tile([-5.,5.5,1.35],(500,1))
+        waiting=np.tile([-12.,3.64,1.35],(30,1))
+        scan=np.vstack([side,ahead,waiting])
+        self.assertTrue(risk(scan,pose,target,0.,[],[])[0])
+        self.assertTrue(return_clear(scan,pose,target,5.5,[],[]))
+        for obstacle in ([-14.,4.5,1.35],[-11.,5.5,1.35]):
+            cloud=np.vstack([scan,np.tile(obstacle,(20,1))])
+            self.assertFalse(return_clear(cloud,pose,target,5.5,[],[]))
+        self.assertFalse(return_clear(np.vstack([ahead,ahead]),pose,target,5.5,[],[]))
+        self.assertFalse(return_clear(scan,pose,target,5.5,[(-10.,5.5,-.6)],[0.]))

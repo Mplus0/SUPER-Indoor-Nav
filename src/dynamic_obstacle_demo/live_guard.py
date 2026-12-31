@@ -143,14 +143,14 @@ def retreat_needed(pose, tracks, lateral):
     return bool(times and min(times)<4.2)
 
 
-def retreat_clear(points, pose, hold_y):
+def retreat_clear(points, pose, hold_y, back=RETREAT):
     """Check the diagonal, including rear returns outside the frontal ROI."""
     x,y,z=pose
-    if x-RETREAT<=-17.4:
+    if x-back<=-17.4:
         return False
-    delta=np.array([-RETREAT,hold_y-y,0.])
+    delta=np.array([-back,hold_y-y,0.])
     length=np.linalg.norm(delta)
-    near=points[(abs(points[:,0]-x)<RETREAT+.84)&
+    near=points[(abs(points[:,0]-x)<back+.84)&
                 (abs(points[:,2]-z)<.84)]-pose
     along=near.dot(delta)/length
     off2=(near**2).sum(axis=1)-along**2
@@ -164,6 +164,20 @@ def retreat_clear(points, pose, hold_y):
     beyond=reach>length+.70
     projected=rays[beyond]*(length/reach[beyond,None])
     return np.count_nonzero(np.linalg.norm(projected-delta,axis=1)<.30)>=10
+
+
+def return_clear(points, pose, target, lane_y, tracks, lateral):
+    """Check both legs back to the original lane when the diagonal is blocked."""
+    if not .3 <= abs(pose[1]-lane_y) <= 2.8 or target[0] <= pose[0]:
+        return False
+    if not retreat_clear(points, pose, lane_y, back=0.):
+        return False
+    via = (pose[0],lane_y,pose[2])
+    for a,b in ((pose,via),(via,target)):
+        blocked, valid, _ = risk(points,a,b,0.,tracks,lateral)
+        if blocked or not valid:
+            return False
+    return True
 
 
 def corner_lane(points, pose, target):
@@ -257,6 +271,7 @@ def monitor(server=None):
     paused_at=None
     shifted=False
     gate = Gate()
+    rejoin = Gate()
     predictor = Predictor(spatial=True)
     previous = None
     while not rospy.is_shutdown():
@@ -281,6 +296,7 @@ def monitor(server=None):
             report.publish(json.dumps(dict(stamp=stamp,task=task,state=state,zone=False)))
             phase.publish(state.upper())
             gate = Gate()
+            rejoin = Gate()
             predictor = Predictor(spatial=True)
             paused_at = None
             shifted = False
@@ -295,6 +311,13 @@ def monitor(server=None):
             row.update(blocked=blocked,valid=valid,tracks=tracks,hits=hits)
             action = gate.decide(s,stamp,blocked,valid)
             destination=None
+            returning = False
+            if shifted and rejoin.owner==task and gate.owner==task:
+                clear = (state=='paused' and blocked and valid and
+                         return_clear(points,p,target,lane_y,tracks,predictor.lateral))
+                row['return_clear'] = clear
+                if rejoin.decide(s,stamp,not clear,valid)=='resume':
+                    action, destination, returning = 'aside', lane_y, True
             fast_closing = (state=='pausing' and len(tracks)>=2 and
                             all(v<-.61 for _,_,v in tracks))
             if (holds and target[0]>p[0] and gate.owner==task and (state=='paused' or fast_closing) and valid and blocked
@@ -332,6 +355,12 @@ def monitor(server=None):
                             paused_at,shifted=stamp,False
                         elif action=='aside':
                             shifted=True
+                            if returning:
+                                rejoin = Gate()
+                                row['return_to_lane'] = True
+                            else:
+                                lane_y = p[1]
+                                rejoin.accepted(action,task,reply)
                             row['hold_y']=destination
                             row['back_m']=row.get('requested_back_m',0.)
                         gate.accepted(action,task,reply)

@@ -52,14 +52,17 @@ class Task:
         self.leg = self.stable = None
 
     def plan(self):
-        self.state = 'planning'
         blocked = self.obstacles() if self.replans else None
-        def search(grid, start, end):
+        self.submit_plan(self.grid.plan, xyz(self.pose), xyz(self.target), blocked)
+
+    def submit_plan(self, planner, *args):
+        def search():
             before = perf_counter()
-            path = grid.plan(start, end, blocked)
+            path = planner(*args)
             return path, (perf_counter() - before) * 1000
 
-        self.job = self.worker.submit(search, self.grid, xyz(self.pose), xyz(self.target))
+        self.state = 'planning'
+        self.job = self.worker.submit(search)
 
     def send(self, point, yaw):
         self.leg = tuple(float(x) for x in point)

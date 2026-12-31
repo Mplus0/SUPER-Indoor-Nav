@@ -10,7 +10,8 @@ import time
 
 import rosgraph
 import rospy
-from std_msgs.msg import Time
+from std_msgs.msg import String, Time
+from std_srvs.srv import Trigger
 from src.duplex_route.client import Navigator
 from src.nav_targets import resolve_target
 from src.nav_targets.targets import ROOMS
@@ -90,12 +91,39 @@ def run(case):
         assert pubs['/lidar_slam/odom'] == pubs['/cloud_registered'] == ['/gps_handoff/localizer']
         assert not subs.get('/debug/ground_truth') and (OUT/'flight.bag.active').exists()
         (OUT/'graph.json').write_text(json.dumps(dict(pub=pubs,sub=subs),indent=2))
+        if case=='recovery':
+            # Check rejection and a deliberate global search at a stopped launch.
+            try:
+                nav.navigate(-12.,7.3,1.35)
+            except ValueError as exc:
+                rejection = str(exc)
+            else:
+                raise RuntimeError('Wall target accepted')
+            assert nav.get_status()['task_id']==0
+            topic = '/gps_handoff/status'
+            before = json.loads(rospy.wait_for_message(topic, String, timeout=5).data)
+            start = rospy.get_time()
+            ack = rospy.ServiceProxy('/gps_handoff/relocalize',Trigger)()
+            if not ack.success:
+                raise RuntimeError(ack.message)
+            while rospy.get_time()-start<15:
+                after = json.loads(rospy.wait_for_message(topic, String, timeout=5).data)
+                if after['valid'] and after['tracking']=='TRACKING' and after['relocations']>before['relocations']:
+                    break
+                time.sleep(.05)
+            else:
+                raise TimeoutError('No confirmed global match')
+            checks = dict(rejection=rejection, requested=start, recovered=after['stamp'],
+                          elapsed_s=after['stamp']-start, score=after['score'])
+            (OUT/'recovery.json').write_text(json.dumps(checks,indent=2))
+            print(checks)
         with (OUT/'tasks.jsonl').open('w',buffering=1) as results:
             for goal in route[1:]:
                 first = nav.navigate(*target(goal))
                 start = first['stamp']
                 print(goal,start,flush=True)
                 sent = False
+                paused_at = None
                 samples = []
                 phases = []
                 limit = time.monotonic()+600
@@ -112,6 +140,15 @@ def run(case):
                         assert trigger.get_num_connections()
                         trigger.publish(Time(data=rospy.Time.from_sec(t)))
                         sent = True
+                    if case=='recovery':
+                        if not sent and status['state']=='flying' and status['speed_mps']>.4:
+                            nav.pause()
+                            sent = True
+                        if status['state']=='paused':
+                            if paused_at is None:
+                                paused_at = t
+                            if t-paused_at>=2:
+                                nav.resume()
                     if status['state'] in ('arrived','failed','cancelled') or t-start>180:
                         break
                     time.sleep(.06)

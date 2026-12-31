@@ -29,6 +29,7 @@ class TaskTests(TestCase):
         self.nav.job.result(timeout=1)
         self.nav.tick(.1,HOME,0.)
         self.assertEqual(self.sent,[A])
+        self.assertEqual(len(self.nav.status()["planning_ms"]),1)
 
     def test_arrival_requires_continuous_stable_odom(self):
         self.start()
@@ -115,6 +116,7 @@ class TaskTests(TestCase):
         self.assertEqual(self.nav.target,A)
         self.assertEqual(self.nav.state,'flying')
         self.assertEqual(self.sent,[A])
+        self.assertEqual(len(self.nav.status()["planning_ms"]),1)
 
     def test_rolling_checks_speed_and_chord_and_preserves_final_hold(self):
         start=Pose(-12.48,2.55,1.35,0.)

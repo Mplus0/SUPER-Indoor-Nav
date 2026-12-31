@@ -3,6 +3,7 @@
   <node pkg="duplex_lio" type="lio_sensors" name="lio_sensors" required="true" output="log"
         launch-prefix="$(optenv NAV_RENDER_PREFIX)">
     <param name="config_path" value="$(env NAV_RUN)/sim.yaml"/>
+    <remap if="$(optenv LIO_PEOPLE false)" from="/quad0_pcl_render_node/sensor_cloud" to="/corridor/raw"/>
   </node>
   <group>
     <remap from="/cloud_registered" to="/fastlio/cloud_init"/>

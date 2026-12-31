@@ -1,6 +1,7 @@
 """One live navigation task. All times and positions come from world odometry."""
 from concurrent.futures import ThreadPoolExecutor
 import math
+from time import perf_counter
 
 from src.nav_targets import Pose
 from .planner import NoRoute
@@ -30,6 +31,7 @@ class Task:
         self.stamp = self.speed = None
         self.stable = None
         self.crossings = []
+        self.planning_ms = []
 
     def status(self):
         return dict(task_id=self.task_id, state=self.state, reason=self.reason,
@@ -38,6 +40,7 @@ class Task:
                     error_m=math.dist(xyz(self.pose),xyz(self.target)) if self.target and self.pose else None,
                     waypoint=self.leg, waypoint_index=self.index, waypoint_count=len(self.path),
                     replans=self.replans, crossings=self.crossings, mode=self.grid.mode,
+                    planning_ms=list(self.planning_ms),
                     grid=str(self.grid.path),
                     grid_sha256=self.grid.digest)
 
@@ -51,7 +54,12 @@ class Task:
     def plan(self):
         self.state = 'planning'
         blocked = self.obstacles() if self.replans else None
-        self.job = self.worker.submit(self.grid.plan, xyz(self.pose), xyz(self.target), blocked)
+        def search(grid, start, end):
+            before = perf_counter()
+            path = grid.plan(start, end, blocked)
+            return path, (perf_counter() - before) * 1000
+
+        self.job = self.worker.submit(search, self.grid, xyz(self.pose), xyz(self.target))
 
     def send(self, point, yaw):
         self.leg = tuple(float(x) for x in point)
@@ -90,6 +98,7 @@ class Task:
                 raise ValueError('no active task to replace')
             self.grid.endpoint(xyz(target))
             self.task_id += 1
+            self.planning_ms.clear()
             self.target = target
             self.path, self.crossings = [], []
             self.index = self.replans = 0
@@ -140,7 +149,8 @@ class Task:
             if not self.job.done():
                 return
             try:
-                route = self.job.result()
+                route, elapsed = self.job.result()
+                self.planning_ms.append(elapsed)
             except NoRoute as exc:
                 self.finish('failed',str(exc))
                 return
